@@ -56,25 +56,32 @@ body {
    Efek fade + blur halus saat berganti bahasa
    ==================================================== */
 
-/* Overlay gelap transparan saat proses terjemahan berjalan */
+/* Overlay kabut putih transparan saat proses terjemahan berjalan */
+html.page-translating::before,
 body.page-translating::before {
   content: '';
   position: fixed;
   inset: 0;
-  background: rgba(248, 250, 252, 0.6);
+  background: rgba(248, 250, 252, 0.7);
   backdrop-filter: blur(2px);
   -webkit-backdrop-filter: blur(2px);
   z-index: 9998;
   pointer-events: all;
-  animation: fadeInOverlay 0.2s ease forwards;
+  animation: fadeInOverlay 0.15s ease forwards;
 }
 
 @keyframes fadeInOverlay {
-  from { opacity: 0; }
-  to   { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 /* Spinner loading di tengah layar saat translating */
+html.page-translating::after,
 body.page-translating::after {
   content: '';
   position: fixed;
@@ -91,13 +98,19 @@ body.page-translating::after {
 }
 
 @keyframes spinCenter {
-  to { transform: translate(-50%, -50%) rotate(360deg); }
+  to {
+    transform: translate(-50%, -50%) rotate(360deg);
+  }
 }
 
 /* Semua konten halaman meredup halus */
+html.page-translating main,
 body.page-translating main,
+html.page-translating section,
 body.page-translating section,
+html.page-translating article,
 body.page-translating article,
+html.page-translating .translate-fade-target,
 body.page-translating .translate-fade-target {
   opacity: 0.4 !important;
   transition: opacity 0.2s ease;
@@ -105,6 +118,7 @@ body.page-translating .translate-fade-target {
 }
 
 /* Tombol language switcher TIDAK ikut meredup */
+html.page-translating .notranslate,
 body.page-translating .notranslate {
   opacity: 1 !important;
   pointer-events: all !important;
@@ -113,7 +127,9 @@ body.page-translating .notranslate {
 }
 
 /* Transisi balik saat overlay hilang */
-main, section, article {
+main,
+section,
+article {
   transition: opacity 0.3s ease;
 }
 
@@ -124,4 +140,20 @@ main, section, article {
 
 html {
   -webkit-text-size-adjust: 100%;
+}
+
+/* Sembunyikan badge Google reCAPTCHA v3 saat modal Akses Tim tertutup */
+.grecaptcha-badge {
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  z-index: 10001 !important;
+  transition: opacity 0.2s ease, visibility 0.2s ease;
+}
+
+/* Tampilkan badge hanya saat modal Akses Tim sedang dibuka */
+body.show-recaptcha-badge .grecaptcha-badge {
+  visibility: visible !important;
+  opacity: 1 !important;
+  pointer-events: auto !important;
 }

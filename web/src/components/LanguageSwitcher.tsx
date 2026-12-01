@@ -14,33 +14,22 @@ declare global {
 const clearAllGoogleCookies = () => {
   if (typeof window === 'undefined') return;
   const domain = window.location.hostname;
-  const domains = ['', domain, `.${domain}`];
-  const parts = domain.split('.');
-  if (parts.length > 2) {
-    domains.push(`.${parts.slice(-2).join('.')}`);
+  document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;';
+  if (domain && domain !== 'localhost' && domain !== '127.0.0.1') {
+    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=${domain};`;
+    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/; domain=.${domain};`;
   }
-
-  domains.forEach((d) => {
-    const domAttr = d && d !== 'localhost' && d !== '127.0.0.1' ? ` domain=${d};` : '';
-    document.cookie = `googtrans=; expires=Thu, 01 Jan 1970 00:00:00 UTC; path=/;${domAttr}`;
-  });
 };
 
-// Memasang cookie terjemahan bahasa Inggris (/id/en dan /auto/en)
+// Memasang cookie terjemahan bahasa Inggris (/id/en)
 const setGoogleEnglishCookies = () => {
   if (typeof window === 'undefined') return;
   const domain = window.location.hostname;
-  const domains = ['', domain, `.${domain}`];
-  const parts = domain.split('.');
-  if (parts.length > 2) {
-    domains.push(`.${parts.slice(-2).join('.')}`);
+  document.cookie = 'googtrans=/id/en; path=/;';
+  if (domain && domain !== 'localhost' && domain !== '127.0.0.1') {
+    document.cookie = `googtrans=/id/en; path=/; domain=${domain};`;
+    document.cookie = `googtrans=/id/en; path=/; domain=.${domain};`;
   }
-
-  domains.forEach((d) => {
-    const domAttr = d && d !== 'localhost' && d !== '127.0.0.1' ? ` domain=${d};` : '';
-    document.cookie = `googtrans=/id/en; path=/;${domAttr}`;
-    document.cookie = `googtrans=/auto/en; path=/;${domAttr}`;
-  });
 };
 
 // Memanipulasi elemen select bawaan Google Translate (.goog-te-combo) secara terprogram
@@ -49,13 +38,51 @@ const triggerCombo = (targetLang: 'id' | 'en'): boolean => {
   if (!combo) return false;
 
   const targetValue = targetLang === 'en' ? 'en' : '';
-  combo.value = targetValue;
-  combo.dispatchEvent(new Event('change', { bubbles: true }));
-  return true;
+
+  // Pastikan combo Google Translate sudah memiliki opsi bahasa yang dimuat
+  if (combo.options && combo.options.length > 1) {
+    let optionExists = false;
+    for (let i = 0; i < combo.options.length; i++) {
+      if (combo.options[i].value === targetValue) {
+        optionExists = true;
+        break;
+      }
+    }
+
+    if (!optionExists && targetValue !== '') {
+      return false; // Opsi target belum selesai diinjeksi oleh Google
+    }
+
+    if (combo.value !== targetValue) {
+      combo.value = targetValue;
+      combo.dispatchEvent(new Event('change', { bubbles: true }));
+      combo.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+
+    return combo.value === targetValue;
+  }
+
+  return false;
+};
+
+// Menghapus kelas kabut putih dari html maupun body
+const removeTranslatingOverlay = () => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.remove('page-translating');
+    document.body.classList.remove('page-translating');
+  }
+};
+
+// Memasang kelas kabut putih
+const addTranslatingOverlay = () => {
+  if (typeof document !== 'undefined') {
+    document.documentElement.classList.add('page-translating');
+    document.body.classList.add('page-translating');
+  }
 };
 
 export const LanguageSwitcher: React.FC = () => {
-  const [currentLang, setCurrentLang] = useState<'id' | 'en'>('id');
+  const [currentLang, setCurrentLang] = useState<'id' | 'en'>('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const lockRef = useRef(false);
 
@@ -99,43 +126,59 @@ export const LanguageSwitcher: React.FC = () => {
   };
 
   useEffect(() => {
-    // 1. Cek sesi saat ini: Default SELALU ke ID jika sesi baru atau pertama kali buka web
+    // 1. Cek sesi saat ini: Default ke EN jika sesi baru atau pertama kali buka web
     const sessionLang =
       typeof window !== 'undefined'
         ? sessionStorage.getItem('stepflow_session_lang')
         : null;
 
-    if (sessionLang === 'en') {
+    if (sessionLang === 'id') {
+      // User secara eksplisit memilih Bahasa Indonesia
+      setCurrentLang('id');
+      clearAllGoogleCookies();
+      removeTranslatingOverlay();
+      setIsTranslating(false);
+      lockRef.current = false;
+    } else {
+      // Default: Bahasa Inggris (sesi baru / pertama kali buka)
       setCurrentLang('en');
+      sessionStorage.setItem('stepflow_session_lang', 'en');
       setGoogleEnglishCookies();
-
-      // Aktifkan overlay hingga terjemahan selesai dimuat di layar
-      document.body.classList.add('page-translating');
       setIsTranslating(true);
       lockRef.current = true;
 
+      // Tunggu hingga Google Translate benar-benar selesai mengubah DOM sebelum membuka kabut putih
       waitForTranslationState(
         'en',
-        (success) => {
-          if (!success) {
-            triggerCombo('en');
-          }
+        () => {
           setTimeout(() => {
-            document.body.classList.remove('page-translating');
+            removeTranslatingOverlay();
             setIsTranslating(false);
             lockRef.current = false;
           }, 150);
         },
-        3000
+        3500 // batas maksimal pengaman 3.5 detik
       );
-    } else {
-      // Pastikan bersih ke ID
-      clearAllGoogleCookies();
-      sessionStorage.setItem('stepflow_session_lang', 'id');
-      setCurrentLang('id');
-      document.body.classList.remove('page-translating');
-      setIsTranslating(false);
-      lockRef.current = false;
+
+      // Secara aktif pantau sampai Google Translate combo siap dan picu terjemahan EN
+      let attempts = 0;
+      const initialTimer = setInterval(() => {
+        attempts++;
+        const isTranslated =
+          document.documentElement.classList.contains('translated-ltr') ||
+          document.documentElement.classList.contains('translated-rtl') ||
+          document.querySelector('font[color]') !== null;
+
+        if (isTranslated || attempts > 50) {
+          clearInterval(initialTimer);
+          return;
+        }
+
+        const triggered = triggerCombo('en');
+        if (triggered) {
+          setTimeout(() => clearInterval(initialTimer), 1000);
+        }
+      }, 70);
     }
 
     // 2. Inisialisasi Google Translate Widget
@@ -150,9 +193,15 @@ export const LanguageSwitcher: React.FC = () => {
           'google_translate_element'
         );
 
-        // Jika sesi saat ini EN, trigger otomatis
-        if (sessionStorage.getItem('stepflow_session_lang') === 'en') {
-          setTimeout(() => triggerCombo('en'), 100);
+        // Jika sesi saat ini bukan 'id', trigger otomatis EN secepat mungkin
+        if (sessionStorage.getItem('stepflow_session_lang') !== 'id') {
+          let initAttempts = 0;
+          const comboTimer = setInterval(() => {
+            initAttempts++;
+            if (triggerCombo('en') || initAttempts > 30) {
+              clearInterval(comboTimer);
+            }
+          }, 50);
         }
       }
     };
@@ -162,14 +211,20 @@ export const LanguageSwitcher: React.FC = () => {
       const script = document.createElement('script');
       script.id = 'google-translate-script';
       script.src =
-        '//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
       script.async = true;
       document.body.appendChild(script);
     } else if (
       window.google?.translate &&
-      sessionStorage.getItem('stepflow_session_lang') === 'en'
+      sessionStorage.getItem('stepflow_session_lang') !== 'id'
     ) {
-      triggerCombo('en');
+      let retryAttempts = 0;
+      const retryTimer = setInterval(() => {
+        retryAttempts++;
+        if (triggerCombo('en') || retryAttempts > 30) {
+          clearInterval(retryTimer);
+        }
+      }, 50);
     }
   }, []);
 
@@ -180,7 +235,7 @@ export const LanguageSwitcher: React.FC = () => {
 
     lockRef.current = true;
     setIsTranslating(true);
-    document.body.classList.add('page-translating');
+    addTranslatingOverlay();
 
     setCurrentLang(lang);
     sessionStorage.setItem('stepflow_session_lang', lang);
@@ -213,7 +268,7 @@ export const LanguageSwitcher: React.FC = () => {
 
           // Efek visual halus sebelum menutup overlay
           setTimeout(() => {
-            document.body.classList.remove('page-translating');
+            removeTranslatingOverlay();
             setIsTranslating(false);
             lockRef.current = false;
           }, 180);
@@ -237,7 +292,7 @@ export const LanguageSwitcher: React.FC = () => {
             '.goog-te-button button, [id*="restore"]'
           );
           if (restoreBtn) restoreBtn.click();
-        } catch (e) {}
+        } catch (e) { }
       });
 
       waitForTranslationState(
@@ -250,7 +305,7 @@ export const LanguageSwitcher: React.FC = () => {
           }
 
           setTimeout(() => {
-            document.body.classList.remove('page-translating');
+            removeTranslatingOverlay();
             setIsTranslating(false);
             lockRef.current = false;
           }, 180);
@@ -279,51 +334,47 @@ export const LanguageSwitcher: React.FC = () => {
 
       {/* Tombol Sakelar Segmented [ 🌐 ID | EN ] */}
       <div
-        className={`flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold shadow-2xs gap-0.5 transition-opacity duration-200 ${
-          isTranslating ? 'opacity-70 pointer-events-none' : 'opacity-100'
-        }`}
+        className={`flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold shadow-2xs gap-0.5 transition-opacity duration-200 ${isTranslating ? 'opacity-70 pointer-events-none' : 'opacity-100'
+          }`}
       >
         <Globe
           size={13}
-          className={`hidden sm:inline-block ml-1 mr-0.5 shrink-0 transition-all duration-300 ${
-            isTranslating ? 'text-[#FF5C35] animate-pulse' : 'text-slate-400'
-          }`}
+          className={`hidden sm:inline-block ml-1 mr-0.5 shrink-0 transition-all duration-300 ${isTranslating ? 'text-[#FF5C35] animate-pulse' : 'text-slate-400'
+            }`}
         />
 
-        {/* Tombol ID */}
-        <button
-          type="button"
-          disabled={isTranslating}
-          onClick={() => changeLanguage('id')}
-          className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 ${
-            currentLang === 'id'
-              ? 'bg-[#FF5C35] text-white shadow-xs scale-[1.03]'
-              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
-          }`}
-          title="Tampilkan dalam Bahasa Indonesia (Asli)"
-        >
-          {isTranslating && currentLang === 'id' && (
-            <Loader2 size={11} className="animate-spin text-white" />
-          )}
-          <span>ID</span>
-        </button>
-
-        {/* Tombol EN */}
+        {/* Tombol EN (Default) */}
         <button
           type="button"
           disabled={isTranslating}
           onClick={() => changeLanguage('en')}
-          className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 ${
-            currentLang === 'en'
+          className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 ${currentLang === 'en'
               ? 'bg-[#FF5C35] text-white shadow-xs scale-[1.03]'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
-          }`}
+            }`}
           title="Translate to English"
         >
           {isTranslating && currentLang === 'en' && (
             <Loader2 size={11} className="animate-spin text-white" />
           )}
           <span>EN</span>
+        </button>
+
+        {/* Tombol ID */}
+        <button
+          type="button"
+          disabled={isTranslating}
+          onClick={() => changeLanguage('id')}
+          className={`px-2 sm:px-2.5 py-1 rounded-lg text-[11px] sm:text-xs font-bold transition-all duration-200 flex items-center gap-1 ${currentLang === 'id'
+              ? 'bg-[#FF5C35] text-white shadow-xs scale-[1.03]'
+              : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
+            }`}
+          title="Tampilkan dalam Bahasa Indonesia (Asli)"
+        >
+          {isTranslating && currentLang === 'id' && (
+            <Loader2 size={11} className="animate-spin text-white" />
+          )}
+          <span>ID</span>
         </button>
       </div>
     </div>

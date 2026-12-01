@@ -1,5 +1,6 @@
 import pptxgen from 'pptxgenjs';
 import type { Workflow } from '../../types';
+import { getYoutubeWatchUrl } from '../video';
 
 export async function exportToPptx(workflow: Workflow): Promise<void> {
   const pres = new pptxgen();
@@ -40,6 +41,22 @@ export async function exportToPptx(workflow: Workflow): Promise<void> {
       wrap: true
     }
   );
+
+  // Main Video Link on Cover Slide (if present)
+  const mainWatchUrl = getYoutubeWatchUrl(workflow.videoUrl);
+  if (mainWatchUrl) {
+    coverSlide.addText(`Tonton Video Tutorial: ${mainWatchUrl}`, {
+      x: 1.0,
+      y: 5.2,
+      w: 11.333,
+      h: 0.45,
+      fontSize: 12,
+      bold: true,
+      color: 'FF8C66',
+      fontFace: 'Arial',
+      hyperlink: { url: mainWatchUrl, tooltip: 'Buka video tutorial di YouTube' }
+    });
+  }
 
   // Metadata Footer
   coverSlide.addText(
@@ -168,17 +185,44 @@ export async function exportToPptx(workflow: Workflow): Promise<void> {
       });
     }
 
-    // 5. Screenshot Area (Directly UNDER the text, contained and centered)
+    // 5. Step Video Link (if present) & Screenshot Area
+    const stepWatchUrl = getYoutubeWatchUrl(step.videoUrl);
+    if (stepWatchUrl) {
+      slide.addShape(pres.ShapeType.roundRect, {
+        x: 0.7,
+        y: imageSource ? 1.88 : 2.3,
+        w: 11.933,
+        h: imageSource ? 0.36 : 0.75,
+        rectRadius: 0.08,
+        fill: { color: 'FFF1F2' },
+        line: { color: 'E11D48', width: 1 }
+      });
+      slide.addText(`VIDEO LANGKAH ${i + 1}: ${stepWatchUrl}`, {
+        x: 0.85,
+        y: imageSource ? 1.88 : 2.3,
+        w: 11.633,
+        h: imageSource ? 0.36 : 0.75,
+        fontSize: imageSource ? 10 : 13,
+        bold: true,
+        color: '2563EB',
+        valign: 'middle',
+        fontFace: 'Arial',
+        hyperlink: { url: stepWatchUrl, tooltip: 'Tonton video langkah ini di YouTube' }
+      });
+    }
+
     if (imageSource) {
+      const imgY = stepWatchUrl ? 2.32 : 1.95;
+      const imgH = stepWatchUrl ? 4.58 : 4.95;
       try {
         const isBase64 = imageSource.startsWith('data:image');
         slide.addImage({
           ...(isBase64 ? { data: imageSource } : { path: imageSource }),
           x: 0.7,
-          y: 1.95,
+          y: imgY,
           w: 11.933,
-          h: 4.95,
-          sizing: { type: 'contain', w: 11.933, h: 4.95 }
+          h: imgH,
+          sizing: { type: 'contain', w: 11.933, h: imgH }
         });
       } catch (err) {
         console.error('Failed to embed slide image:', err);

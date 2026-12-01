@@ -1,5 +1,6 @@
 import { jsPDF } from 'jspdf';
 import type { Workflow } from '../../types';
+import { getYoutubeWatchUrl } from '../video';
 
 // Convert any image URL (remote or data URL) to base64 data URL
 async function ensureDataUrl(src: string): Promise<string> {
@@ -112,7 +113,26 @@ export async function exportToPdf(workflow: Workflow): Promise<void> {
   doc.setTextColor(15, 23, 42);
   doc.text(dateFormatted, margin + 88, cursorY + 5.2);
 
-  cursorY += 14;
+  cursorY += 12;
+
+  // Main Video Tutorial Link (if present)
+  const mainWatchUrl = getYoutubeWatchUrl(workflow.videoUrl);
+  if (mainWatchUrl) {
+    doc.setFillColor(255, 241, 242); // soft rose
+    doc.setDrawColor(225, 29, 72);
+    doc.roundedRect(margin, cursorY, contentWidth, 10, 1.5, 1.5, 'FD');
+
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.setTextColor(190, 18, 60);
+    doc.text('VIDEO TUTORIAL UTAMA:', margin + 4, cursorY + 4.2);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setTextColor(37, 99, 235);
+    doc.text(mainWatchUrl, margin + 4, cursorY + 8.2);
+    doc.link(margin + 4, cursorY + 4.5, contentWidth - 8, 5, { url: mainWatchUrl });
+    cursorY += 13;
+  }
 
   // Divider line
   doc.setDrawColor(226, 232, 240);
@@ -141,8 +161,14 @@ export async function exportToPdf(workflow: Workflow): Promise<void> {
       }
     }
 
-    // Estimate step height: Header (10) + Title (8) + Desc (10) + Callout (10) + Image (fittedImgH)
-    const estimatedHeight = 28 + (step.description ? 10 : 0) + (dataUrl ? fittedImgH + 8 : 0);
+    const stepWatchUrl = getYoutubeWatchUrl(step.videoUrl);
+
+    // Estimate step height: Header (10) + Title (8) + Desc (10) + Callout (10) + Video (12) + Image (fittedImgH)
+    const estimatedHeight =
+      28 +
+      (step.description ? 10 : 0) +
+      (stepWatchUrl ? 12 : 0) +
+      (dataUrl ? fittedImgH + 8 : 0);
     ensurePageSpace(estimatedHeight);
 
     // Step Number Badge (Pill)
@@ -197,6 +223,24 @@ export async function exportToPdf(workflow: Workflow): Promise<void> {
         maxWidth: contentWidth - 6
       });
       cursorY += 10.5;
+    }
+
+    // Step Video Link (if present)
+    if (stepWatchUrl) {
+      doc.setFillColor(255, 241, 242);
+      doc.setDrawColor(225, 29, 72);
+      doc.roundedRect(margin, cursorY, contentWidth, 8, 1, 1, 'FD');
+
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8);
+      doc.setTextColor(190, 18, 60);
+      doc.text('VIDEO LANGKAH:', margin + 3, cursorY + 5);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setTextColor(37, 99, 235);
+      doc.text(stepWatchUrl, margin + 31, cursorY + 5);
+      doc.link(margin + 31, cursorY + 1, contentWidth - 34, 6, { url: stepWatchUrl });
+      cursorY += 11;
     }
 
     // Embed Screenshot (Centered & Aspect-Ratio Preserved)

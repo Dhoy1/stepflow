@@ -14,9 +14,11 @@ import {
   convertInchesToTwip,
   Header,
   Footer,
-  PageNumber
+  PageNumber,
+  ExternalHyperlink
 } from 'docx';
 import type { Workflow } from '../../types';
+import { getYoutubeWatchUrl } from '../video';
 
 // Convert Base64 data URL to Uint8Array for docx ImageRun
 function base64ToUint8Array(base64: string): Uint8Array {
@@ -123,7 +125,18 @@ export async function exportToWord(workflow: Workflow): Promise<void> {
           ]
         })
       ]
-    }),
+    })
+  );
+
+  const mainWatchUrl = getYoutubeWatchUrl(workflow.videoUrl);
+  if (mainWatchUrl) {
+    children.push(
+      new Paragraph({ spacing: { after: 140 } }),
+      createVideoBoxParagraph('VIDEO TUTORIAL UTAMA', mainWatchUrl)
+    );
+  }
+
+  children.push(
     new Paragraph({
       spacing: { after: 350 },
       children: [
@@ -220,6 +233,14 @@ export async function exportToWord(workflow: Workflow): Promise<void> {
           ]
         }),
         new Paragraph({ spacing: { after: 140 } })
+      );
+    }
+
+    const stepWatchUrl = getYoutubeWatchUrl(step.videoUrl);
+    if (stepWatchUrl) {
+      children.push(
+        createVideoBoxParagraph(`VIDEO LANGKAH ${i + 1}`, stepWatchUrl),
+        new Paragraph({ spacing: { after: 120 } })
       );
     }
 
@@ -357,5 +378,45 @@ function createMetaCell(label: string, value: string): TableCell {
       right: { style: BorderStyle.SINGLE, size: 4, color: 'E2E8F0' },
       bottom: { style: BorderStyle.SINGLE, size: 4, color: 'E2E8F0' }
     }
+  });
+}
+
+function createVideoBoxParagraph(label: string, watchUrl: string): Table {
+  return new Table({
+    width: { size: 100, type: WidthType.PERCENTAGE },
+    rows: [
+      new TableRow({
+        children: [
+          new TableCell({
+            shading: { fill: 'FFF1F2' },
+            margins: { top: 100, bottom: 100, left: 180, right: 180 },
+            children: [
+              new Paragraph({
+                children: [
+                  new TextRun({ text: `[${label}]  `, bold: true, color: 'BE123C', size: 20 }),
+                  new ExternalHyperlink({
+                    link: watchUrl,
+                    children: [
+                      new TextRun({
+                        text: watchUrl,
+                        color: '2563EB',
+                        underline: {},
+                        size: 20
+                      })
+                    ]
+                  })
+                ]
+              })
+            ],
+            borders: {
+              left: { style: BorderStyle.SINGLE, size: 24, color: 'E11D48' },
+              top: { style: BorderStyle.NONE },
+              right: { style: BorderStyle.NONE },
+              bottom: { style: BorderStyle.NONE }
+            }
+          })
+        ]
+      })
+    ]
   });
 }

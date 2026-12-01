@@ -1,13 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Lock, KeyRound, X, CheckCircle2, AlertCircle, User } from 'lucide-react';
+import { Lock, KeyRound, X, AlertCircle, User, Loader2, ShieldCheck } from 'lucide-react';
 import {
-  loginWithPin,
+  saveAuthenticatedSession,
   getStoredEditorName,
-  findTeamByPin,
-  fetchTeamAccounts,
-  getTeamAccountsCache,
   type TeamProfile
 } from '@/lib/auth';
 
@@ -17,50 +14,98 @@ interface PinModalProps {
   onSuccess: (team?: TeamProfile) => void;
 }
 
+const RECAPTCHA_SITE_KEY = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY || '';
+
 export const PinModal: React.FC<PinModalProps> = ({ isOpen, onClose, onSuccess }) => {
   const [pin, setPin] = useState('');
   const [editorName, setEditorName] = useState('');
-  const [error, setError] = useState(false);
-  const [detectedTeam, setDetectedTeam] = useState<TeamProfile | null>(null);
-  const [teamList, setTeamList] = useState<TeamProfile[]>(() => getTeamAccountsCache());
+  const [errorMsg, setErrorMsg] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
+  // Reset form saat modal dibuka, atur tampil/sembunyi badge, & muat script reCAPTCHA v3
   useEffect(() => {
     if (isOpen) {
-      setEditorName(getStoredEditorName() || '');
-      setPin('');
-      setError(false);
-      setDetectedTeam(null);
-
-      // Ambil daftar akun tim terkini dari database MySQL via API
-      fetchTeamAccounts().then((teams) => {
-        if (teams && teams.length > 0) {
-          setTeamList(teams);
-        }
-      });
+      document.body.classList.add('show-recaptcha-badge');
+    } else {
+      document.body.classList.remove('show-recaptcha-badge');
+      return;
     }
-  }, [isOpen]);
 
-  // Deteksi tim secara real-time saat user mengetik PIN
-  const handlePinChange = (val: string) => {
-    setPin(val);
-    setError(false);
-    const matched = findTeamByPin(val, teamList);
-    setDetectedTeam(matched);
-  };
+    setEditorName(getStoredEditorName() || '');
+    setPin('');
+    setErrorMsg('');
+    setIsSubmitting(false);
+
+    if (RECAPTCHA_SITE_KEY && !document.getElementById('google-recaptcha-v3-script')) {
+      const script = document.createElement('script');
+      script.id = 'google-recaptcha-v3-script';
+      script.src = `https://www.google.com/recaptcha/api.js?render=${RECAPTCHA_SITE_KEY}`;
+      script.async = true;
+      script.defer = true;
+      document.body.appendChild(script);
+    }
+
+    return () => {
+      document.body.classList.remove('show-recaptcha-badge');
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const executeRecaptcha = (): Promise<string> => {
+    return new Promise((resolve, reject) => {
+      const g = (window as any).grecaptcha;
+      if (!g || typeof g.ready !== 'function') {
+        reject(new Error('Google reCAPTCHA belum siap. Silakan tunggu sebentar atau refresh halaman.'));
+        return;
+      }
+
+      g.ready(() => {
+        g.execute(RECAPTCHA_SITE_KEY, { action: 'team_login' })
+          .then((token: string) => resolve(token))
+          .catch((err: any) => reject(err));
+      });
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    const effectiveName = editorName.trim() || (detectedTeam ? detectedTeam.name : 'Editor Tim');
-    if (loginWithPin(pin, effectiveName, teamList)) {
-      setError(false);
-      const team = findTeamByPin(pin, teamList) || undefined;
+    if (isSubmitting) return;
+
+    setErrorMsg('');
+    setIsSubmitting(true);
+
+    try {
+      if (!RECAPTCHA_SITE_KEY) {
+        throw new Error('NEXT_PUBLIC_RECAPTCHA_SITE_KEY belum disetel di .env.local.');
+      }
+
+      const recaptchaToken = await executeRecaptcha();
+
+      const res = await fetch('/api/auth/verify-pin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pin,
+          editorName: editorName.trim(),
+          recaptchaToken
+        })
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setErrorMsg(data.error || 'PIN salah atau verifikasi reCAPTCHA gagal.');
+        return;
+      }
+
+      const effectiveName = editorName.trim() || data.team?.name || 'Editor Tim';
+      saveAuthenticatedSession(data.team, effectiveName);
       setPin('');
-      onSuccess(team);
-    } else {
-      setError(true);
-      setDetectedTeam(null);
+      onSuccess(data.team);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Gagal memverifikasi akses.');
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -74,12 +119,14 @@ export const PinModal: React.FC<PinModalProps> = ({ isOpen, onClose, onSuccess }
             </div>
             <div>
               <h3 className="text-sm font-bold text-slate-900 leading-tight">Akses Editor Tim</h3>
-              <p className="text-[11px] text-slate-400">Masukkan Nama & PIN untuk membuka kunci.</p>
+              <p className="text-[11px] text-slate-400">Masukkan Nama &amp; PIN untuk membuka kunci.</p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors"
+            disabled={isSubmitting}
+            className="p-1 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition-colors disabled:opacity-50"
           >
             <X size={16} />
           </button>
@@ -95,6 +142,7 @@ export const PinModal: React.FC<PinModalProps> = ({ isOpen, onClose, onSuccess }
                 placeholder="Contoh: Budi Santoso"
                 value={editorName}
                 onChange={(e) => setEditorName(e.target.value)}
+                disabled={isSubmitting}
                 className="w-full pl-9 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-orange-500 transition-all"
               />
             </div>
@@ -109,46 +157,53 @@ export const PinModal: React.FC<PinModalProps> = ({ isOpen, onClose, onSuccess }
                 maxLength={10}
                 placeholder="Masukkan PIN tim Anda..."
                 value={pin}
-                onChange={(e) => handlePinChange(e.target.value)}
+                onChange={(e) => {
+                  setPin(e.target.value);
+                  setErrorMsg('');
+                }}
+                disabled={isSubmitting}
                 autoFocus
-                className={`w-full pl-9 pr-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold tracking-wider text-slate-800 focus:outline-none focus:ring-2 transition-all ${
-                  error
-                    ? 'border-rose-400 focus:ring-rose-400 bg-rose-50/30'
-                    : detectedTeam
-                      ? 'border-emerald-400 focus:ring-emerald-400 bg-emerald-50/20'
-                      : 'border-slate-200 focus:ring-orange-500'
-                }`}
+                className={`w-full pl-9 pr-3 py-2 bg-slate-50 border rounded-xl text-sm font-semibold tracking-wider text-slate-800 focus:outline-none focus:ring-2 transition-all ${errorMsg
+                  ? 'border-rose-400 focus:ring-rose-400 bg-rose-50/30'
+                  : 'border-slate-200 focus:ring-orange-500'
+                  }`}
               />
             </div>
 
-            {/* Live Detected Team Feedback */}
-            {detectedTeam && !error && (
-              <div className="flex items-center gap-1.5 text-[11px] text-emerald-700 bg-emerald-50 border border-emerald-200 px-2.5 py-1.5 rounded-xl font-semibold mt-1 animate-in fade-in slide-in-from-top-1 duration-150">
-                <CheckCircle2 size={13} className="text-emerald-600 shrink-0" />
-                <span>Terverifikasi sebagai: <strong>{detectedTeam.name}</strong></span>
-              </div>
-            )}
-
-            {error && (
+            {errorMsg && (
               <span className="text-[11px] text-rose-500 font-semibold flex items-center gap-1 mt-1">
-                <AlertCircle size={12} className="shrink-0" /> PIN salah atau tidak terdaftar.
+                <AlertCircle size={12} className="shrink-0" /> {errorMsg}
               </span>
             )}
+          </div>
+
+          <div className="flex items-center gap-1.5 text-[10px] text-slate-400 bg-slate-50 border border-slate-100 rounded-lg px-2.5 py-1.5">
+            <ShieldCheck size={13} className="text-emerald-600 shrink-0" />
+            <span>Dilindungi oleh Google reCAPTCHA v3</span>
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">
             <button
               type="button"
               onClick={onClose}
-              className="px-3.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors"
+              disabled={isSubmitting}
+              className="px-3.5 py-2 text-xs font-semibold text-slate-500 hover:bg-slate-100 rounded-xl transition-colors disabled:opacity-50"
             >
               Batal
             </button>
             <button
               type="submit"
-              className="px-4 py-2 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-xs font-bold rounded-xl shadow-sm transition-all"
+              disabled={isSubmitting}
+              className="px-4 py-2 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-xs font-bold rounded-xl shadow-sm transition-all flex items-center gap-1.5 disabled:opacity-60"
             >
-              Buka Kunci Akses
+              {isSubmitting ? (
+                <>
+                  <Loader2 size={13} className="animate-spin" />
+                  <span>Memverifikasi...</span>
+                </>
+              ) : (
+                <span>Buka Kunci Akses</span>
+              )}
             </button>
           </div>
         </form>

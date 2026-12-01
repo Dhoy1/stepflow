@@ -24,9 +24,11 @@ import {
   ChevronRight,
   FileText,
   Globe,
-  GripVertical
+  GripVertical,
+  Video
 } from 'lucide-react';
 import { isEditorAuthenticated, logoutEditor, getStoredEditorName, getActiveTeam, type TeamProfile } from '@/lib/auth';
+import { getYoutubeEmbedUrl } from '@/lib/video';
 import { PinModal } from '@/components/PinModal';
 import { StepCanvas } from '@/components/StepCanvas';
 import type { Workflow, Step } from '@/types';
@@ -173,8 +175,8 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
 
   // Delete step
   const deleteStep = (index: number) => {
-    if (workflow.steps.length <= 1) {
-      alert('Minimal harus ada 1 langkah dalam panduan.');
+    if (workflow.steps.length <= 1 && !workflow.videoUrl?.trim()) {
+      alert('Minimal harus ada 1 langkah dalam panduan (atau isi Video Utama terlebih dahulu).');
       return;
     }
     if (confirm(`Hapus langkah ${index + 1}?`)) {
@@ -383,6 +385,24 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
             className="flex-1 bg-white hover:bg-slate-100/60 focus:bg-white border border-slate-200 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 rounded-lg px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none transition-all font-medium"
           />
         </div>
+
+        {/* Video Utama (YouTube) */}
+        <div className="flex-1 flex items-center gap-2">
+          <span className="font-bold text-slate-600 shrink-0 flex items-center gap-1.5">
+            <Video size={13} className="text-rose-600" /> Video Utama:
+          </span>
+          <input
+            type="url"
+            value={workflow.videoUrl || ''}
+            onChange={(e) => handleUpdateWorkflow({ videoUrl: e.target.value })}
+            placeholder="Link YouTube utama (opsional)..."
+            title="Link video YouTube untuk ditampilkan di bagian atas panduan"
+            className={`flex-1 bg-white hover:bg-slate-100/60 focus:bg-white border rounded-lg px-3 py-1.5 text-xs text-slate-800 placeholder:text-slate-400 focus:outline-none focus:ring-1 transition-all font-medium ${workflow.videoUrl && !getYoutubeEmbedUrl(workflow.videoUrl)
+                ? 'border-rose-400 focus:border-rose-500 focus:ring-rose-500'
+                : 'border-slate-200 focus:border-rose-500 focus:ring-rose-500'
+              }`}
+          />
+        </div>
       </div>
 
       {/* Main Workspace Layout */}
@@ -417,7 +437,7 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                     e.dataTransfer.effectAllowed = 'move';
                     try {
                       e.dataTransfer.setData('text/plain', String(idx));
-                    } catch {}
+                    } catch { }
                   }}
                   onDragOver={(e) => {
                     e.preventDefault();
@@ -444,15 +464,14 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                     setDragOverStepIndex(null);
                   }}
                   onClick={() => setSelectedStepIndex(idx)}
-                  className={`group p-2.5 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5 relative select-none ${
-                    isDragging
+                  className={`group p-2.5 rounded-xl border transition-all cursor-pointer flex items-center gap-2.5 relative select-none ${isDragging
                       ? 'opacity-40 border-dashed border-orange-500 bg-orange-50/50 scale-[0.98]'
                       : isDragOver
                         ? 'border-orange-500 ring-2 ring-orange-400 bg-orange-50/70 shadow-md'
                         : isSelected
                           ? 'bg-orange-50/60 border-orange-400 shadow-sm ring-1 ring-orange-400'
                           : 'bg-white border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                  }`}
+                    }`}
                 >
                   {/* Drag Handle Icon */}
                   <div
@@ -479,9 +498,16 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                   )}
 
                   <div className="flex-1 min-w-0">
-                    <h4 className={`text-xs font-bold truncate ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
-                      {st.title || `Langkah ${idx + 1}`}
-                    </h4>
+                    <div className="flex items-center gap-1.5">
+                      <h4 className={`text-xs font-bold truncate ${isSelected ? 'text-orange-950' : 'text-slate-800'}`}>
+                        {st.title || `Langkah ${idx + 1}`}
+                      </h4>
+                      {st.videoUrl && getYoutubeEmbedUrl(st.videoUrl) && (
+                        <span title="Memiliki Video Langkah" className="shrink-0">
+                          <Video size={11} className="text-rose-500" />
+                        </span>
+                      )}
+                    </div>
                     <p className="text-[11px] text-slate-400 truncate mt-0.5">
                       {st.description || 'Tanpa keterangan'}
                     </p>
@@ -541,8 +567,36 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                   historyCache={stepHistoryCacheRef}
                 />
               ) : (
-                <div className="bg-white rounded-2xl border p-12 text-center text-slate-400">
-                  Tidak ada langkah yang dipilih.
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 flex flex-col items-center gap-4 text-center shadow-sm">
+                  {getYoutubeEmbedUrl(workflow.videoUrl) ? (
+                    <>
+                      <div className="w-full flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">
+                          <Video size={13} /> Preview Video Utama
+                        </span>
+                        <span className="text-[11px] text-slate-400">Panduan Khusus Video (0 Langkah)</span>
+                      </div>
+                      <div className="w-full aspect-video rounded-xl overflow-hidden bg-black border border-slate-200 shadow-sm">
+                        <iframe
+                          src={getYoutubeEmbedUrl(workflow.videoUrl)!}
+                          title={`Preview Video - ${workflow.title}`}
+                          className="w-full h-full"
+                          allowFullScreen
+                        />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-sm text-slate-400 py-8">
+                      Belum ada langkah maupun Video Utama. Isi Link Video Utama di atas atau tambah langkah baru.
+                    </p>
+                  )}
+                  <button
+                    type="button"
+                    onClick={addManualStep}
+                    className="flex items-center gap-1.5 px-4 py-2 bg-orange-50 hover:bg-orange-100 text-[#FF5C35] text-xs font-bold rounded-xl border border-orange-200 transition-colors"
+                  >
+                    <Plus size={14} /> Tambah Langkah Gambar / Video (Opsional)
+                  </button>
                 </div>
               )}
             </div>
@@ -626,6 +680,38 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                         className="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs text-slate-700 focus:outline-none focus:ring-2 focus:ring-orange-500 leading-relaxed resize-none"
                       />
                     </div>
+
+                    <div className="flex flex-col gap-1.5">
+                      <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                        <Video size={12} className="text-rose-600" />
+                        <span>Video Khusus Langkah Ini (Opsional - Link YouTube):</span>
+                      </label>
+                      <input
+                        type="url"
+                        value={currentStep.videoUrl || ''}
+                        onChange={(e) => handleUpdateStepById(currentStep.id, { videoUrl: e.target.value })}
+                        placeholder="https://youtu.be/... (kosongkan jika langkah ini cukup pakai gambar)"
+                        className={`px-3 py-2 bg-slate-50 border rounded-xl text-xs text-slate-800 focus:outline-none focus:ring-2 transition-all ${currentStep.videoUrl && !getYoutubeEmbedUrl(currentStep.videoUrl)
+                            ? 'border-rose-400 focus:ring-rose-400 bg-rose-50/30'
+                            : 'border-slate-200 focus:ring-rose-500'
+                          }`}
+                      />
+                      {currentStep.videoUrl && !getYoutubeEmbedUrl(currentStep.videoUrl) && (
+                        <span className="text-[11px] text-rose-500 font-medium">
+                          Format link YouTube tidak dikenali. Gunakan link watch, youtu.be, shorts, atau embed.
+                        </span>
+                      )}
+                      {getYoutubeEmbedUrl(currentStep.videoUrl) && (
+                        <div className="w-full max-w-md aspect-video rounded-xl overflow-hidden bg-black border border-slate-200 shadow-xs mt-1">
+                          <iframe
+                            src={getYoutubeEmbedUrl(currentStep.videoUrl)!}
+                            title={`Preview Video Langkah ${selectedStepIndex + 1}`}
+                            className="w-full h-full"
+                            allowFullScreen
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
 
                   {/* Callout Notes */}
@@ -653,8 +739,7 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                               };
                               handleUpdateStepById(currentStep.id, { callout: newCallout });
                             }}
-                            className={`py-1.5 px-1 text-[11px] font-bold rounded-xl border flex items-center justify-center gap-1 transition-all ${
-                              isSelected
+                            className={`py-1.5 px-1 text-[11px] font-bold rounded-xl border flex items-center justify-center gap-1 transition-all ${isSelected
                                 ? type === 'tip'
                                   ? 'bg-emerald-50 border-emerald-500 text-emerald-700 shadow-xs'
                                   : type === 'warning'
@@ -663,7 +748,7 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                                       ? 'bg-blue-50 border-blue-500 text-blue-700 shadow-xs'
                                       : 'bg-white border-slate-400 text-slate-800 shadow-xs'
                                 : 'border-slate-200 text-slate-500 hover:bg-white hover:text-slate-700'
-                            }`}
+                              }`}
                           >
                             {type === 'none' && <span>Tidak Ada</span>}
                             {type === 'tip' && (
@@ -714,13 +799,12 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                         {/* Live Callout Preview in Editor */}
                         {currentStep.callout.text && (
                           <div
-                            className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 shadow-2xs mt-0.5 ${
-                              currentStep.callout.type === 'tip'
+                            className={`p-2.5 rounded-xl border text-xs flex items-start gap-2 shadow-2xs mt-0.5 ${currentStep.callout.type === 'tip'
                                 ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
                                 : currentStep.callout.type === 'warning'
                                   ? 'bg-amber-50/90 border-amber-200 text-amber-900'
                                   : 'bg-blue-50/90 border-blue-200 text-blue-900'
-                            }`}
+                              }`}
                           >
                             {currentStep.callout.type === 'tip' && (
                               <Lightbulb size={14} className="text-emerald-600 flex-shrink-0 mt-0.5" />
@@ -733,13 +817,12 @@ export const WebEditor: React.FC<WebEditorProps> = ({ initialWorkflow }) => {
                             )}
                             <div className="flex-1 flex flex-wrap items-center gap-1.5 leading-relaxed">
                               <span
-                                className={`font-extrabold uppercase tracking-wide text-[9px] px-1.5 py-0.2 rounded shrink-0 ${
-                                  currentStep.callout.type === 'tip'
+                                className={`font-extrabold uppercase tracking-wide text-[9px] px-1.5 py-0.2 rounded shrink-0 ${currentStep.callout.type === 'tip'
                                     ? 'bg-emerald-200/80 text-emerald-900'
                                     : currentStep.callout.type === 'warning'
                                       ? 'bg-amber-200/80 text-amber-900'
                                       : 'bg-blue-200/80 text-blue-900'
-                                }`}
+                                  }`}
                               >
                                 {currentStep.callout.type === 'tip'
                                   ? 'TIPS'

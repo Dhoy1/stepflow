@@ -76,6 +76,7 @@ export interface Step {
   blurRegions?: BlurRegion[];
   arrows?: ArrowAnnotation[];
   callout?: StepCallout;
+  videoUrl?: string;
 }
 
 export interface WorkflowEditLog {
@@ -99,6 +100,8 @@ export interface Workflow {
   editLogs?: WorkflowEditLog[];
   companyName?: string;
   logoUrl?: string;
+  videoUrl?: string;
+  stepVideoCount?: number;
 }
 
 export interface TeamProfile {

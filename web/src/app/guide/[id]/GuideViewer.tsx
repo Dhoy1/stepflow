@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useId, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import {
@@ -26,18 +26,152 @@ import {
   CheckCircle2,
   X,
   ZoomIn,
-  MoreVertical
+  MoreVertical,
+  Video
 } from 'lucide-react';
 import { exportToWord } from '@/lib/exporters/docxExporter';
 import { exportToPptx } from '@/lib/exporters/pptxExporter';
 import { exportToPdf } from '@/lib/exporters/pdfExporter';
 import { isEditorAuthenticated, getActiveTeam, getStoredEditorName } from '@/lib/auth';
+import { getYoutubeEmbedUrl } from '@/lib/video';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { PinModal } from '@/components/PinModal';
 import type { Workflow } from '@/types';
 
 interface GuideViewerProps {
   workflow: Workflow;
+}
+
+const STEPFLOW_VIDEO_PLAYING_EVENT = 'stepflow-video-playing';
+
+function AutoPauseYoutubePlayer({
+  videoUrl,
+  title,
+  pauseSignal
+}: {
+  videoUrl?: string;
+  title: string;
+  pauseSignal?: string;
+}) {
+  const embedUrl = getYoutubeEmbedUrl(videoUrl);
+  const playerId = useId();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const prevSignalRef = useRef(pauseSignal);
+
+  const pauseThisVideo = useCallback(() => {
+    const win = iframeRef.current?.contentWindow;
+    if (!win) return;
+    try {
+      win.postMessage(
+        JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
+        '*'
+      );
+    } catch {}
+  }, []);
+
+  // 1. Auto-pause saat di-scroll keluar dari layar (< 25% terlihat)
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) {
+            pauseThisVideo();
+          }
+        }
+      },
+      { threshold: 0.25 }
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [pauseThisVideo]);
+
+  // 2. Auto-pause saat pindah langkah (Mode Interaktif) atau ganti mode tampilan
+  useEffect(() => {
+    if (prevSignalRef.current !== pauseSignal) {
+      prevSignalRef.current = pauseSignal;
+      pauseThisVideo();
+    }
+  }, [pauseSignal, pauseThisVideo]);
+
+  // 3. Auto-pause video lain agar suara tidak bertabrakan
+  useEffect(() => {
+    const handleWindowMessage = (event: MessageEvent) => {
+      if (!iframeRef.current || event.source !== iframeRef.current.contentWindow) return;
+      if (typeof event.data !== 'string') return;
+
+      try {
+        const payload = JSON.parse(event.data);
+        const isPlaying =
+          (payload.event === 'onStateChange' && payload.info === 1) ||
+          (payload.event === 'infoDelivery' && payload.info?.playerState === 1);
+
+        if (isPlaying) {
+          window.dispatchEvent(
+            new CustomEvent(STEPFLOW_VIDEO_PLAYING_EVENT, { detail: { playerId } })
+          );
+        }
+      } catch {}
+    };
+
+    const handleOtherVideoPlaying = (event: Event) => {
+      const customEvent = event as CustomEvent<{ playerId: string }>;
+      if (customEvent.detail?.playerId && customEvent.detail.playerId !== playerId) {
+        pauseThisVideo();
+      }
+    };
+
+    window.addEventListener('message', handleWindowMessage);
+    window.addEventListener(STEPFLOW_VIDEO_PLAYING_EVENT, handleOtherVideoPlaying);
+    return () => {
+      window.removeEventListener('message', handleWindowMessage);
+      window.removeEventListener(STEPFLOW_VIDEO_PLAYING_EVENT, handleOtherVideoPlaying);
+    };
+  }, [playerId, pauseThisVideo]);
+
+  const handleIframeLoad = () => {
+    const registerListening = () => {
+      const win = iframeRef.current?.contentWindow;
+      if (!win) return;
+      try {
+        win.postMessage(JSON.stringify({ event: 'listening', id: playerId }), '*');
+        win.postMessage(
+          JSON.stringify({
+            event: 'command',
+            func: 'addEventListener',
+            args: ['onStateChange']
+          }),
+          '*'
+        );
+      } catch {}
+    };
+
+    registerListening();
+    setTimeout(registerListening, 400);
+  };
+
+  if (!embedUrl) return null;
+
+  return (
+    <div
+      ref={containerRef}
+      className="w-full aspect-video rounded-xl overflow-hidden bg-black shadow-md border border-slate-200"
+    >
+      <iframe
+        ref={iframeRef}
+        src={embedUrl}
+        title={title}
+        onLoad={handleIframeLoad}
+        className="w-full h-full"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allowFullScreen
+      />
+    </div>
+  );
 }
 
 export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkflow }) => {
@@ -289,8 +423,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
 
   const getWorkflowForExport = (): Workflow => {
     const isEnglish =
-      (typeof window !== 'undefined' && sessionStorage.getItem('stepflow_session_lang') === 'en') ||
-      (typeof document !== 'undefined' && document.cookie.includes('googtrans=/id/en'));
+      (typeof window !== 'undefined' && sessionStorage.getItem('stepflow_session_lang') !== 'id');
     // Jika sedang dalam bahasa Indonesia asli, langsung kirim data asli
     if (!isEnglish) return workflow;
     // Jika sedang dalam bahasa Inggris, ambil teks terjemahan dari layar
@@ -336,6 +469,12 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
     }
   };
 
+  const mainVideoEmbed = getYoutubeEmbedUrl(workflow.videoUrl);
+  const hasSteps = Boolean(workflow.steps && workflow.steps.length > 0);
+  const activeStep = workflow.steps[activeStepIndex];
+  const activeStepVideoEmbed = getYoutubeEmbedUrl(activeStep?.videoUrl);
+  const activeStepImage = activeStep?.annotatedScreenshot || activeStep?.screenshot || '';
+
   return (
     <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
       {/* Top Navbar */}
@@ -366,28 +505,30 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
           <LanguageSwitcher />
 
           {/* Mode Switcher (Desktop) */}
-          <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('scroll')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'scroll'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-                }`}
-            >
-              Mode Gulir
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('interactive')}
-              className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'interactive'
-                ? 'bg-white text-slate-900 shadow-sm'
-                : 'text-slate-500 hover:text-slate-900'
-                }`}
-            >
-              Mode Interaktif
-            </button>
-          </div>
+          {hasSteps && (
+            <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('scroll')}
+                className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'scroll'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900'
+                  }`}
+              >
+                Mode Gulir
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('interactive')}
+                className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'interactive'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900'
+                  }`}
+              >
+                Mode Interaktif
+              </button>
+            </div>
+          )}
 
           {/* Edit Guide Button (Protected by PIN) - Dihapus di HP sesuai instruksi, tampil di desktop sm:flex */}
           <button
@@ -543,8 +684,17 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
         <header className="bg-white p-4 sm:p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-3">
           <div className="flex flex-wrap items-center gap-2">
             <span className="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full">
-              {workflow.steps.length} Langkah
+              {hasSteps
+                ? `${workflow.steps.length} Langkah`
+                : mainVideoEmbed
+                  ? 'Panduan Video'
+                  : '0 Langkah'}
             </span>
+            {mainVideoEmbed && hasSteps && (
+              <span className="bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
+                <Video size={12} /> Video
+              </span>
+            )}
             <span className="text-xs text-slate-400 font-medium">
               Dipublikasikan: {new Date(workflow.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
             </span>
@@ -617,28 +767,30 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
           </h1>
 
           {/* Mode Switcher untuk Layar Ponsel (sm:hidden) */}
-          <div className="flex sm:hidden items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
-            <button
-              type="button"
-              onClick={() => setViewMode('scroll')}
-              className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'scroll'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-500 hover:text-slate-900'
-                }`}
-            >
-              📜 Mode Gulir
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode('interactive')}
-              className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'interactive'
-                ? 'bg-white text-slate-900 shadow-xs font-bold'
-                : 'text-slate-500 hover:text-slate-900'
-                }`}
-            >
-              👆 Interaktif
-            </button>
-          </div>
+          {hasSteps && (
+            <div className="flex sm:hidden items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('scroll')}
+                className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'scroll'
+                  ? 'bg-white text-slate-900 shadow-xs font-bold'
+                  : 'text-slate-500 hover:text-slate-900'
+                  }`}
+              >
+                📜 Mode Gulir
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('interactive')}
+                className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'interactive'
+                  ? 'bg-white text-slate-900 shadow-xs font-bold'
+                  : 'text-slate-500 hover:text-slate-900'
+                  }`}
+              >
+                👆 Interaktif
+              </button>
+            </div>
+          )}
 
           {/* Subtitle / Description Section with Edit Capability */}
           {isEditingDesc ? (
@@ -779,10 +931,42 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
           )}
         </header>
 
-        {/* Mode: Scrollable Timeline */}
-        {viewMode === 'scroll' ? (
+        {/* Video Tutorial Utama (Opsional) */}
+        {mainVideoEmbed && (
+          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">
+                <Video size={13} /> Video Tutorial Utama
+              </span>
+              {hasSteps && (
+                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
+                  Lihat ringkasan video atau ikuti langkah di bawah
+                </span>
+              )}
+            </div>
+            <div className="p-2.5 sm:p-5 bg-slate-950/5">
+              <AutoPauseYoutubePlayer
+                videoUrl={workflow.videoUrl}
+                title={`Video - ${workflow.title}`}
+                pauseSignal={viewMode}
+              />
+            </div>
+          </section>
+        )}
+
+        {/* Mode: Scrollable Timeline / Interactive */}
+        {!hasSteps ? (
+          !mainVideoEmbed && (
+            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400">
+              Panduan ini belum memiliki langkah maupun video.
+            </div>
+          )
+        ) : viewMode === 'scroll' ? (
           <div className="space-y-8">
-            {workflow.steps.map((step, idx) => (
+            {workflow.steps.map((step, idx) => {
+              const stepVideoEmbed = getYoutubeEmbedUrl(step.videoUrl);
+              const stepImage = step.annotatedScreenshot || step.screenshot || '';
+              return (
               <article
                 key={step.id || idx}
                 id={`step-${idx + 1}`}
@@ -856,31 +1040,45 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
                   )}
                 </div>
 
-                {/* Screenshot Visual */}
-                <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center">
-                  <img
-                    src={step.annotatedScreenshot || step.screenshot}
-                    alt={step.title}
-                    onClick={() => setLightboxImage({
-                      src: step.annotatedScreenshot || step.screenshot,
-                      title: `${idx + 1}. ${step.title}`
-                    })}
-                    className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[550px] cursor-zoom-in active:scale-[0.99] transition-transform"
-                    loading="lazy"
-                  />
-                  <div
-                    onClick={() => setLightboxImage({
-                      src: step.annotatedScreenshot || step.screenshot,
-                      title: `${idx + 1}. ${step.title}`
-                    })}
-                    className="sm:hidden mt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
-                  >
-                    <ZoomIn size={13} className="text-[#FF5C35]" />
-                    <span>Ketuk gambar untuk memperbesar</span>
+                {/* Screenshot & Video Visual */}
+                {(stepVideoEmbed || stepImage) && (
+                  <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center gap-4">
+                    {stepVideoEmbed && (
+                      <AutoPauseYoutubePlayer
+                        videoUrl={step.videoUrl}
+                        title={`Video Langkah ${idx + 1}: ${step.title}`}
+                        pauseSignal={viewMode}
+                      />
+                    )}
+                    {stepImage && (
+                      <>
+                        <img
+                          src={stepImage}
+                          alt={step.title}
+                          onClick={() => setLightboxImage({
+                            src: stepImage,
+                            title: `${idx + 1}. ${step.title}`
+                          })}
+                          className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[550px] cursor-zoom-in active:scale-[0.99] transition-transform"
+                          loading="lazy"
+                        />
+                        <div
+                          onClick={() => setLightboxImage({
+                            src: stepImage,
+                            title: `${idx + 1}. ${step.title}`
+                          })}
+                          className="sm:hidden mt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
+                        >
+                          <ZoomIn size={13} className="text-[#FF5C35]" />
+                          <span>Ketuk gambar untuk memperbesar</span>
+                        </div>
+                      </>
+                    )}
                   </div>
-                </div>
+                )}
               </article>
-            ))}
+              );
+            })}
           </div>
         ) : (
           /* Mode: Interactive Stepper Carousel */
@@ -980,40 +1178,47 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
                 </div>
               )}
 
-            {/* Screenshot */}
-            <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center min-h-[220px] sm:min-h-[400px]">
-              <img
-                src={
-                  workflow.steps[activeStepIndex]?.annotatedScreenshot ||
-                  workflow.steps[activeStepIndex]?.screenshot
-                }
-                alt={workflow.steps[activeStepIndex]?.title}
-                onClick={() => {
-                  const activeStep = workflow.steps[activeStepIndex];
-                  if (activeStep) {
-                    setLightboxImage({
-                      src: activeStep.annotatedScreenshot || activeStep.screenshot,
-                      title: `${activeStepIndex + 1}. ${activeStep.title}`
-                    });
-                  }
-                }}
-                className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[580px] cursor-zoom-in active:scale-[0.99] transition-transform"
-              />
-              <div
-                onClick={() => {
-                  const activeStep = workflow.steps[activeStepIndex];
-                  if (activeStep) {
-                    setLightboxImage({
-                      src: activeStep.annotatedScreenshot || activeStep.screenshot,
-                      title: `${activeStepIndex + 1}. ${activeStep.title}`
-                    });
-                  }
-                }}
-                className="sm:hidden mt-2 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
-              >
-                <ZoomIn size={13} className="text-[#FF5C35]" />
-                <span>Ketuk gambar untuk memperbesar</span>
-              </div>
+            {/* Screenshot & Video */}
+            <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center gap-4 min-h-[220px] sm:min-h-[400px]">
+              {activeStepVideoEmbed && (
+                <AutoPauseYoutubePlayer
+                  key={activeStep?.id || activeStepIndex}
+                  videoUrl={activeStep?.videoUrl}
+                  title={`Video Langkah ${activeStepIndex + 1}: ${activeStep?.title || ''}`}
+                  pauseSignal={`${viewMode}-${activeStepIndex}`}
+                />
+              )}
+              {activeStepImage && (
+                <>
+                  <img
+                    src={activeStepImage}
+                    alt={activeStep?.title}
+                    onClick={() => {
+                      if (activeStep) {
+                        setLightboxImage({
+                          src: activeStepImage,
+                          title: `${activeStepIndex + 1}. ${activeStep.title}`
+                        });
+                      }
+                    }}
+                    className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[580px] cursor-zoom-in active:scale-[0.99] transition-transform"
+                  />
+                  <div
+                    onClick={() => {
+                      if (activeStep) {
+                        setLightboxImage({
+                          src: activeStepImage,
+                          title: `${activeStepIndex + 1}. ${activeStep.title}`
+                        });
+                      }
+                    }}
+                    className="sm:hidden mt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
+                  >
+                    <ZoomIn size={13} className="text-[#FF5C35]" />
+                    <span>Ketuk gambar untuk memperbesar</span>
+                  </div>
+                </>
+              )}
             </div>
 
             {/* Bottom Stepper Progress Bar & Mobile Navigation */}

@@ -6,8 +6,9 @@ import { WebEditor } from './WebEditor';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
-export async function generateMetadata({ params }: { params: { id: string } }) {
-  const workflow = await getWorkflowById(params.id);
+export async function generateMetadata({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  const workflow = await getWorkflowById(id);
   if (!workflow) {
     return { title: 'Edit Panduan - Tidak Ditemukan' };
   }
@@ -19,9 +20,10 @@ export async function generateMetadata({ params }: { params: { id: string } }) {
 export default async function EditGuidePage({
   params
 }: {
-  params: { id: string };
+  params: Promise<{ id: string }>;
 }) {
-  const workflow = await getWorkflowById(params.id);
+  const { id } = await params;
+  const workflow = await getWorkflowById(id);
 
   if (!workflow) {
     notFound();

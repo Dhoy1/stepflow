@@ -42,11 +42,24 @@ function parseJsonSafe(val: any) {
   }
 }
 
+let isWorkflowVideoColReady = false;
+
+async function ensureWorkflowVideoColumn(mysqlPool: any): Promise<void> {
+  if (isWorkflowVideoColReady) return;
+  try {
+    await mysqlPool.execute('ALTER TABLE workflows ADD COLUMN video_url TEXT NULL AFTER target_url').catch(() => {});
+    isWorkflowVideoColReady = true;
+  } catch {
+    isWorkflowVideoColReady = true;
+  }
+}
+
 export async function getWorkflowById(rawId: string): Promise<Workflow | null> {
   const id = extractWorkflowId(rawId);
   // 1. Prioritas Utama: MySQL (Laragon / Hostinger)
   if (isMySQLConfigured && pool) {
     try {
+      await ensureWorkflowVideoColumn(pool);
       const [wRows]: any = await pool.execute('SELECT * FROM workflows WHERE id = ?', [id]);
       if (!wRows || wRows.length === 0) return null;
       const wf = wRows[0];
@@ -69,6 +82,7 @@ export async function getWorkflowById(rawId: string): Promise<Workflow | null> {
         createdAt: new Date(wf.created_at).getTime(),
         updatedAt: new Date(wf.updated_at).getTime(),
         targetUrl: wf.target_url || '',
+        videoUrl: wf.video_url || undefined,
         author: wf.author || 'Tim Perusahaan',
         lastEditedBy: wf.last_edited_by || undefined,
         editLogs: (logRows || []).map((l: any) => ({
@@ -87,6 +101,7 @@ export async function getWorkflowById(rawId: string): Promise<Workflow | null> {
           pageTitle: s.page_title || '',
           screenshot: s.screenshot_url,
           annotatedScreenshot: s.screenshot_url,
+          videoUrl: s.video_url || undefined,
           highlight: parseJsonSafe(s.highlight_json),
           callout: parseJsonSafe(s.callout_json),
           blurRegions: parseJsonSafe(s.blur_regions_json),
@@ -145,8 +160,12 @@ export async function getAllWorkflows(): Promise<Workflow[]> {
   // 1. Prioritas Utama: MySQL
   if (isMySQLConfigured && pool) {
     try {
+      await ensureWorkflowVideoColumn(pool);
+      await getAvailableStepColumns(pool);
       const [rows]: any = await pool.execute(
-        `SELECT w.*, (SELECT COUNT(*) FROM steps s WHERE s.workflow_id = w.id) as step_count 
+        `SELECT w.*, 
+           (SELECT COUNT(*) FROM steps s WHERE s.workflow_id = w.id) as step_count,
+           (SELECT COUNT(*) FROM steps s WHERE s.workflow_id = w.id AND s.video_url IS NOT NULL AND s.video_url != '') as step_video_count
          FROM workflows w 
          ORDER BY w.created_at DESC`
       );
@@ -159,6 +178,8 @@ export async function getAllWorkflows(): Promise<Workflow[]> {
         createdAt: new Date(w.created_at).getTime(),
         updatedAt: new Date(w.updated_at).getTime(),
         targetUrl: w.target_url || '',
+        videoUrl: w.video_url || undefined,
+        stepVideoCount: Number(w.step_video_count) || 0,
         author: w.author,
         lastEditedBy: w.last_edited_by || undefined,
         steps: new Array(Number(w.step_count) || 0)
@@ -229,6 +250,9 @@ async function getAvailableStepColumns(mysqlPool: any): Promise<Set<string>> {
   try {
     await mysqlPool.execute('ALTER TABLE steps ADD COLUMN arrows_json LONGTEXT NULL').catch(() => {});
   } catch {}
+  try {
+    await mysqlPool.execute('ALTER TABLE steps ADD COLUMN video_url TEXT NULL').catch(() => {});
+  } catch {}
 
   try {
     const [cols]: any = await mysqlPool.execute('SHOW COLUMNS FROM steps');
@@ -252,15 +276,17 @@ export async function saveWorkflowToCloud(workflow: Workflow): Promise<{ success
   // 1. Prioritas Utama: MySQL
   if (isMySQLConfigured && pool) {
     try {
+      await ensureWorkflowVideoColumn(pool);
       const editor = workflow.lastEditedBy || workflow.author || 'Tim Perusahaan';
       await pool.execute(
-        `INSERT INTO workflows (id, title, description, category, target_url, author, last_edited_by, updated_at) 
-         VALUES (?, ?, ?, ?, ?, ?, ?, NOW()) 
+        `INSERT INTO workflows (id, title, description, category, target_url, video_url, author, last_edited_by, updated_at) 
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, NOW()) 
          ON DUPLICATE KEY UPDATE 
            title = VALUES(title), 
            description = VALUES(description), 
            category = VALUES(category), 
            target_url = VALUES(target_url), 
+           video_url = VALUES(video_url),
            author = VALUES(author), 
            last_edited_by = VALUES(last_edited_by),
            updated_at = NOW()`,
@@ -270,6 +296,7 @@ export async function saveWorkflowToCloud(workflow: Workflow): Promise<{ success
           workflow.description || '',
           workflow.category || 'General SOP',
           workflow.targetUrl || '',
+          workflow.videoUrl ? workflow.videoUrl.trim() : null,
           workflow.author || 'Tim Perusahaan',
           editor
         ]
@@ -283,8 +310,9 @@ export async function saveWorkflowToCloud(workflow: Workflow): Promise<{ success
         ).catch((logErr: any) => console.warn('Could not insert edit log:', logErr));
       }
 
+      await pool.execute('DELETE FROM steps WHERE workflow_id = ?', [workflow.id]);
+
       if (workflow.steps && workflow.steps.length > 0) {
-        await pool.execute('DELETE FROM steps WHERE workflow_id = ?', [workflow.id]);
         const availableCols = await getAvailableStepColumns(pool);
 
         for (let idx = 0; idx < workflow.steps.length; idx++) {
@@ -330,6 +358,12 @@ export async function saveWorkflowToCloud(workflow: Workflow): Promise<{ success
             cols.push('arrows_json');
             placeholders.push('?');
             values.push(st.arrows ? JSON.stringify(st.arrows) : null);
+          }
+
+          if (availableCols.has('video_url')) {
+            cols.push('video_url');
+            placeholders.push('?');
+            values.push(st.videoUrl ? st.videoUrl.trim() : null);
           }
 
           await pool.execute(

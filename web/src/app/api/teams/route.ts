@@ -6,8 +6,25 @@ import type { TeamProfile } from '@/types';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
-  'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+  'Access-Control-Allow-Headers': 'Content-Type, Authorization, x-editor-pin',
 };
+
+function sanitizeTeams(teams: TeamProfile[]) {
+  return teams.map(({ id, name, badgeColor, role, isActive }) => ({
+    id,
+    name,
+    badgeColor,
+    role,
+    isActive
+  }));
+}
+
+async function isAuthorizedTeamRequest(req: NextRequest): Promise<boolean> {
+  const pinHeader = (req.headers.get('x-editor-pin') || '').trim();
+  if (!pinHeader) return false;
+  const teams = await getTeamAccountsFromDB();
+  return teams.some((t) => String(t.pin).trim() === pinHeader);
+}
 
 export async function OPTIONS() {
   return NextResponse.json({}, { headers: corsHeaders });
@@ -19,8 +36,7 @@ export async function GET() {
     return NextResponse.json(
       {
         success: true,
-        teams,
-        defaultPin: '1234'
+        teams: sanitizeTeams(teams)
       },
       { headers: corsHeaders }
     );
@@ -34,6 +50,13 @@ export async function GET() {
 
 export async function POST(req: NextRequest) {
   try {
+    if (!(await isAuthorizedTeamRequest(req))) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
     const body: TeamProfile = await req.json();
     if (!body || !body.id || !body.name || !body.pin) {
       return NextResponse.json(
@@ -45,7 +68,7 @@ export async function POST(req: NextRequest) {
     await saveTeamAccountToDB(body);
     const updatedList = await getTeamAccountsFromDB();
     return NextResponse.json(
-      { success: true, teams: updatedList },
+      { success: true, teams: sanitizeTeams(updatedList) },
       { headers: corsHeaders }
     );
   } catch (err: any) {
@@ -58,6 +81,13 @@ export async function POST(req: NextRequest) {
 
 export async function DELETE(req: NextRequest) {
   try {
+    if (!(await isAuthorizedTeamRequest(req))) {
+      return NextResponse.json(
+        { error: 'Unauthorized' },
+        { status: 401, headers: corsHeaders }
+      );
+    }
+
     const url = new URL(req.url);
     const id = url.searchParams.get('id');
     if (!id) {
@@ -70,7 +100,7 @@ export async function DELETE(req: NextRequest) {
     await deleteTeamAccountFromDB(id);
     const updatedList = await getTeamAccountsFromDB();
     return NextResponse.json(
-      { success: true, teams: updatedList },
+      { success: true, teams: sanitizeTeams(updatedList) },
       { headers: corsHeaders }
     );
   } catch (err: any) {

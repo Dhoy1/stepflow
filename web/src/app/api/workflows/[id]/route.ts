@@ -14,10 +14,11 @@ export async function OPTIONS() {
 
 export async function DELETE(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    await deleteWorkflowFromCloud(params.id);
+    const { id } = await params;
+    await deleteWorkflowFromCloud(id);
     return NextResponse.json({ success: true }, { headers: corsHeaders });
   } catch (err: any) {
     return NextResponse.json({ error: err.message }, { status: 500, headers: corsHeaders });
@@ -26,11 +27,12 @@ export async function DELETE(
 
 export async function PUT(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const data = await req.json();
-    const cleanId = extractWorkflowId(params.id);
+    const { id } = await params;
+    const cleanId = extractWorkflowId(id);
     data.id = data.id ? extractWorkflowId(data.id) : cleanId;
     await saveWorkflowToCloud(data);
     return NextResponse.json({ success: true, id: cleanId }, { headers: corsHeaders });
@@ -41,10 +43,11 @@ export async function PUT(
 
 export async function GET(
   req: NextRequest,
-  { params }: { params: { id: string } }
+  { params }: { params: Promise<{ id: string }> }
 ) {
   try {
-    const workflow = await getWorkflowById(params.id);
+    const { id } = await params;
+    const workflow = await getWorkflowById(id);
     if (!workflow) {
       return NextResponse.json(
         { error: 'Workflow not found' },
