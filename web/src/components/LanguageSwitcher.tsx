@@ -10,6 +10,9 @@ declare global {
   }
 }
 
+const SESSION_LANG_KEY = 'stepflow_session_lang';
+const RELOAD_ONCE_KEY = 'stepflow_lang_reload_once';
+
 // Membersihkan seluruh variasi cookie googtrans di semua cakupan domain dan path
 const clearAllGoogleCookies = () => {
   if (typeof window === 'undefined') return;
@@ -21,48 +24,56 @@ const clearAllGoogleCookies = () => {
   }
 };
 
-// Memasang cookie terjemahan bahasa Inggris (/id/en)
-const setGoogleEnglishCookies = () => {
+// Memasang satu cookie googtrans sesuai bahasa target (EN: /id/en, ID: /en/id)
+// Dengan pola ini, konten tutorial berbahasa Inggris maupun Indonesia akan diterjemahkan dua arah.
+const setGoogleTranslateCookie = (targetLang: 'id' | 'en') => {
   if (typeof window === 'undefined') return;
-  const domain = window.location.hostname;
-  document.cookie = 'googtrans=/id/en; path=/;';
-  if (domain && domain !== 'localhost' && domain !== '127.0.0.1') {
-    document.cookie = `googtrans=/id/en; path=/; domain=${domain};`;
-    document.cookie = `googtrans=/id/en; path=/; domain=.${domain};`;
-  }
+  clearAllGoogleCookies();
+  const cookiePair = targetLang === 'id' ? '/en/id' : '/id/en';
+  document.cookie = `googtrans=${cookiePair}; path=/; SameSite=Lax`;
 };
 
 // Memanipulasi elemen select bawaan Google Translate (.goog-te-combo) secara terprogram
-const triggerCombo = (targetLang: 'id' | 'en'): boolean => {
+const triggerCombo = (targetLang: 'id' | 'en', forceDispatch = false): boolean => {
   const combo = document.querySelector('.goog-te-combo') as HTMLSelectElement | null;
-  if (!combo) return false;
+  if (!combo || !combo.options || combo.options.length <= 1) return false;
 
-  const targetValue = targetLang === 'en' ? 'en' : '';
-
-  // Pastikan combo Google Translate sudah memiliki opsi bahasa yang dimuat
-  if (combo.options && combo.options.length > 1) {
-    let optionExists = false;
-    for (let i = 0; i < combo.options.length; i++) {
-      if (combo.options[i].value === targetValue) {
-        optionExists = true;
-        break;
-      }
+  let optionExists = false;
+  for (let i = 0; i < combo.options.length; i++) {
+    if (combo.options[i].value === targetLang) {
+      optionExists = true;
+      break;
     }
-
-    if (!optionExists && targetValue !== '') {
-      return false; // Opsi target belum selesai diinjeksi oleh Google
-    }
-
-    if (combo.value !== targetValue) {
-      combo.value = targetValue;
-      combo.dispatchEvent(new Event('change', { bubbles: true }));
-      combo.dispatchEvent(new Event('input', { bubbles: true }));
-    }
-
-    return combo.value === targetValue;
   }
 
-  return false;
+  if (!optionExists) {
+    return false;
+  }
+
+  if (combo.value !== targetLang || forceDispatch) {
+    combo.value = targetLang;
+    combo.dispatchEvent(new Event('change', { bubbles: true }));
+    combo.dispatchEvent(new Event('input', { bubbles: true }));
+  }
+
+  return combo.value === targetLang;
+};
+
+// Cek apakah DOM halaman sudah benar-benar diproses oleh Google Translate
+const isDomTranslated = (targetLang: 'id' | 'en'): boolean => {
+  if (typeof document === 'undefined') return false;
+  const hasTranslatedClass =
+    document.documentElement.classList.contains('translated-ltr') ||
+    document.documentElement.classList.contains('translated-rtl');
+
+  const combo = document.querySelector('.goog-te-combo') as HTMLSelectElement | null;
+  const comboMatches = !combo || combo.value === targetLang;
+
+  const hasFontInContent =
+    document.querySelector('main font, header font, nav font, h1 font, h2 font') !== null ||
+    document.querySelector('font[color], font[style]') !== null;
+
+  return (hasTranslatedClass || hasFontInContent) && comboMatches;
 };
 
 // Menghapus kelas kabut putih dari html maupun body
@@ -85,234 +96,228 @@ export const LanguageSwitcher: React.FC = () => {
   const [currentLang, setCurrentLang] = useState<'id' | 'en'>('en');
   const [isTranslating, setIsTranslating] = useState(false);
   const lockRef = useRef(false);
+  const intervalsRef = useRef<ReturnType<typeof setInterval>[]>([]);
+  const timeoutsRef = useRef<ReturnType<typeof setTimeout>[]>([]);
 
-  // Fungsi menunggu hingga Google Translate benar-benar selesai mengubah DOM
+  const registerInterval = (id: ReturnType<typeof setInterval>) => {
+    intervalsRef.current.push(id);
+    return id;
+  };
+
+  const registerTimeout = (id: ReturnType<typeof setTimeout>) => {
+    timeoutsRef.current.push(id);
+    return id;
+  };
+
+  const clearAllTimers = () => {
+    intervalsRef.current.forEach((id) => clearInterval(id));
+    intervalsRef.current = [];
+    timeoutsRef.current.forEach((id) => clearTimeout(id));
+    timeoutsRef.current = [];
+  };
+
+  // Inisialisasi widget Google Translate dengan pageLanguage berlawanan dari targetLang:
+  // - Mode EN -> pageLanguage: 'id' (menerjemahkan UI & panduan ID -> EN, teks EN tetap EN)
+  // - Mode ID -> pageLanguage: 'en' (menerjemahkan panduan/teks EN -> ID, teks ID tetap ID)
+  const initWidgetIfNeeded = (targetLang: 'id' | 'en'): boolean => {
+    if (typeof window === 'undefined' || !window.google?.translate?.TranslateElement) {
+      return false;
+    }
+
+    const container = document.getElementById('google_translate_element');
+    if (!container) return false;
+
+    if (!container.querySelector('.goog-te-combo')) {
+      container.innerHTML = '';
+      new window.google.translate.TranslateElement(
+        {
+          pageLanguage: targetLang === 'id' ? 'en' : 'id',
+          includedLanguages: 'en,id',
+          autoDisplay: false
+        },
+        'google_translate_element'
+      );
+    }
+    return true;
+  };
+
+  // Menunggu hingga Google Translate selesai menerjemahkan DOM
   const waitForTranslationState = (
     targetLang: 'id' | 'en',
     onComplete: (success: boolean) => void,
-    maxWaitMs = 4000
+    maxWaitMs = 8000
   ) => {
     const startTime = Date.now();
 
-    const isDone = () => {
-      if (targetLang === 'en') {
-        const hasClass =
-          document.documentElement.classList.contains('translated-ltr') ||
-          document.documentElement.classList.contains('translated-rtl');
-        const hasFontTags = document.querySelector('font[color]') !== null;
-        return hasClass || hasFontTags;
-      } else {
-        const hasClass =
-          document.documentElement.classList.contains('translated-ltr') ||
-          document.documentElement.classList.contains('translated-rtl');
-        return !hasClass;
-      }
-    };
-
-    if (isDone()) {
+    if (isDomTranslated(targetLang)) {
       onComplete(true);
       return;
     }
 
-    const checkInterval = setInterval(() => {
-      if (isDone()) {
-        clearInterval(checkInterval);
-        onComplete(true);
-      } else if (Date.now() - startTime >= maxWaitMs) {
-        clearInterval(checkInterval);
-        onComplete(false);
-      }
-    }, 60);
+    const checkInterval = registerInterval(
+      setInterval(() => {
+        if (isDomTranslated(targetLang)) {
+          clearInterval(checkInterval);
+          onComplete(true);
+        } else if (Date.now() - startTime >= maxWaitMs) {
+          clearInterval(checkInterval);
+          onComplete(false);
+        }
+      }, 80)
+    );
   };
 
   useEffect(() => {
-    // 1. Cek sesi saat ini: Default ke EN jika sesi baru atau pertama kali buka web
-    const sessionLang =
-      typeof window !== 'undefined'
-        ? sessionStorage.getItem('stepflow_session_lang')
-        : null;
+    let isMounted = true;
 
-    if (sessionLang === 'id') {
-      // User secara eksplisit memilih Bahasa Indonesia
-      setCurrentLang('id');
-      clearAllGoogleCookies();
+    const finishLoadingUi = () => {
+      if (!isMounted) return;
       removeTranslatingOverlay();
       setIsTranslating(false);
       lockRef.current = false;
-    } else {
-      // Default: Bahasa Inggris (sesi baru / pertama kali buka)
-      setCurrentLang('en');
-      sessionStorage.setItem('stepflow_session_lang', 'en');
-      setGoogleEnglishCookies();
-      setIsTranslating(true);
-      lockRef.current = true;
+    };
 
-      // Tunggu hingga Google Translate benar-benar selesai mengubah DOM sebelum membuka kabut putih
-      waitForTranslationState(
-        'en',
-        () => {
-          setTimeout(() => {
-            removeTranslatingOverlay();
-            setIsTranslating(false);
-            lockRef.current = false;
-          }, 150);
-        },
-        3500 // batas maksimal pengaman 3.5 detik
-      );
+    // Default ke EN pada kunjungan pertama, atau gunakan pilihan sesi (EN / ID)
+    const sessionLang = typeof window !== 'undefined' ? sessionStorage.getItem(SESSION_LANG_KEY) : null;
+    const activeLang: 'id' | 'en' = sessionLang === 'id' ? 'id' : 'en';
 
-      // Secara aktif pantau sampai Google Translate combo siap dan picu terjemahan EN
-      let attempts = 0;
-      const initialTimer = setInterval(() => {
-        attempts++;
-        const isTranslated =
-          document.documentElement.classList.contains('translated-ltr') ||
-          document.documentElement.classList.contains('translated-rtl') ||
-          document.querySelector('font[color]') !== null;
+    setCurrentLang(activeLang);
+    sessionStorage.setItem(SESSION_LANG_KEY, activeLang);
+    setGoogleTranslateCookie(activeLang);
+    addTranslatingOverlay();
+    setIsTranslating(true);
+    lockRef.current = true;
 
-        if (isTranslated || attempts > 50) {
-          clearInterval(initialTimer);
-          return;
+    const ensureScriptLoaded = (onScriptError?: () => void) => {
+      window.googleTranslateElementInit = () => {
+        if (!isMounted) return;
+        initWidgetIfNeeded(activeLang);
+      };
+
+      const existingScript = document.getElementById('google-translate-script') as HTMLScriptElement | null;
+      if (!existingScript) {
+        const script = document.createElement('script');
+        script.id = 'google-translate-script';
+        script.src = 'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+        script.async = true;
+        script.onerror = () => {
+          onScriptError?.();
+        };
+        document.body.appendChild(script);
+      } else {
+        if (onScriptError) {
+          existingScript.addEventListener('error', onScriptError, { once: true });
         }
-
-        const triggered = triggerCombo('en');
-        if (triggered) {
-          setTimeout(() => clearInterval(initialTimer), 1000);
-        }
-      }, 70);
-    }
-
-    // 2. Inisialisasi Google Translate Widget
-    window.googleTranslateElementInit = () => {
-      if (window.google?.translate) {
-        new window.google.translate.TranslateElement(
-          {
-            pageLanguage: 'id',
-            includedLanguages: 'en,id',
-            autoDisplay: false
-          },
-          'google_translate_element'
-        );
-
-        // Jika sesi saat ini bukan 'id', trigger otomatis EN secepat mungkin
-        if (sessionStorage.getItem('stepflow_session_lang') !== 'id') {
-          let initAttempts = 0;
-          const comboTimer = setInterval(() => {
-            initAttempts++;
-            if (triggerCombo('en') || initAttempts > 30) {
-              clearInterval(comboTimer);
-            }
-          }, 50);
-        }
+        initWidgetIfNeeded(activeLang);
       }
     };
 
-    // 3. Muat script Google Translate jika belum ada
-    if (!document.getElementById('google-translate-script')) {
-      const script = document.createElement('script');
-      script.id = 'google-translate-script';
-      script.src =
-        'https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
-      script.async = true;
-      document.body.appendChild(script);
-    } else if (
-      window.google?.translate &&
-      sessionStorage.getItem('stepflow_session_lang') !== 'id'
-    ) {
-      let retryAttempts = 0;
-      const retryTimer = setInterval(() => {
-        retryAttempts++;
-        if (triggerCombo('en') || retryAttempts > 30) {
-          clearInterval(retryTimer);
+    const handleBlockedScript = () => {
+      finishLoadingUi();
+    };
+
+    ensureScriptLoaded(handleBlockedScript);
+
+    // Pantau sampai widget siap & bahasa target terpicu
+    let comboTriggered = false;
+    const startMs = Date.now();
+
+    const triggerInterval = registerInterval(
+      setInterval(() => {
+        if (!isMounted) {
+          clearInterval(triggerInterval);
+          return;
         }
-      }, 50);
-    }
+
+        initWidgetIfNeeded(activeLang);
+
+        if (!comboTriggered) {
+          const alreadyTranslated = isDomTranslated(activeLang);
+          const combo = document.querySelector('.goog-te-combo') as HTMLSelectElement | null;
+          const needsTrigger = !alreadyTranslated || (combo && combo.value !== activeLang);
+
+          if (needsTrigger) {
+            const ok = triggerCombo(activeLang, !alreadyTranslated);
+            if (ok) {
+              comboTriggered = true;
+              clearInterval(triggerInterval);
+            }
+          } else if (combo) {
+            comboTriggered = true;
+            clearInterval(triggerInterval);
+          }
+        }
+
+        if (Date.now() - startMs >= 8000) {
+          clearInterval(triggerInterval);
+        }
+      }, 80)
+    );
+
+    // Tahan kabut putih hingga terjemahan selesai di DOM
+    waitForTranslationState(
+      activeLang,
+      (success) => {
+        if (!isMounted) return;
+
+        if (success) {
+          sessionStorage.removeItem(RELOAD_ONCE_KEY);
+          registerTimeout(setTimeout(finishLoadingUi, 180));
+          return;
+        }
+
+        // Timeout 8 detik belum terdeteksi -> coba paksa trigger sekali lagi
+        initWidgetIfNeeded(activeLang);
+        triggerCombo(activeLang, true);
+
+        registerTimeout(
+          setTimeout(() => {
+            if (!isMounted) return;
+            if (isDomTranslated(activeLang)) {
+              sessionStorage.removeItem(RELOAD_ONCE_KEY);
+              finishLoadingUi();
+              return;
+            }
+
+            // Fallback reload 1x agar Google membaca cookie googtrans sejak awal
+            if (!sessionStorage.getItem(RELOAD_ONCE_KEY)) {
+              sessionStorage.setItem(RELOAD_ONCE_KEY, '1');
+              setGoogleTranslateCookie(activeLang);
+              window.location.reload();
+              return;
+            }
+
+            // Jika offline / diblokir, buka kabut agar web tetap dapat digunakan
+            finishLoadingUi();
+          }, 600)
+        );
+      },
+      8000
+    );
+
+    return () => {
+      isMounted = false;
+      clearAllTimers();
+    };
   }, []);
 
   const changeLanguage = (lang: 'id' | 'en') => {
-    // Kunci anti-spam: Jangan proses jika sedang dalam proses transisi atau memilih bahasa yang sama
     if (lockRef.current || isTranslating) return;
     if (lang === currentLang) return;
 
+    clearAllTimers();
     lockRef.current = true;
     setIsTranslating(true);
     addTranslatingOverlay();
 
     setCurrentLang(lang);
-    sessionStorage.setItem('stepflow_session_lang', lang);
+    sessionStorage.setItem(SESSION_LANG_KEY, lang);
+    sessionStorage.removeItem(RELOAD_ONCE_KEY);
+    setGoogleTranslateCookie(lang);
 
-    if (lang === 'en') {
-      setGoogleEnglishCookies();
-
-      // 1. Coba langsung via combo tanpa reload (sangat instan & mulus)
-      let triggered = triggerCombo('en');
-
-      if (!triggered) {
-        let attempts = 0;
-        const comboTimer = setInterval(() => {
-          attempts++;
-          if (triggerCombo('en') || attempts > 25) {
-            clearInterval(comboTimer);
-          }
-        }, 50);
-      }
-
-      // 2. Tahan overlay kabut putih hingga terjemahan benar-benar diterapkan di DOM
-      waitForTranslationState(
-        'en',
-        (success) => {
-          if (!success) {
-            // Jika dalam batas waktu in-memory tidak merespons, lakukan fallback reload aman
-            window.location.reload();
-            return;
-          }
-
-          // Efek visual halus sebelum menutup overlay
-          setTimeout(() => {
-            removeTranslatingOverlay();
-            setIsTranslating(false);
-            lockRef.current = false;
-          }, 180);
-        },
-        3500
-      );
-    } else {
-      // Kembali ke Bahasa Indonesia Asli
-      clearAllGoogleCookies();
-
-      triggerCombo('id');
-
-      // Cari tombol reset/restore bawaan frame Google Translate jika ada
-      const iframes = document.querySelectorAll(
-        'iframe.goog-te-banner-frame, iframe.skiptranslate'
-      );
-      iframes.forEach((iframe: any) => {
-        try {
-          const doc = iframe.contentDocument || iframe.contentWindow?.document;
-          const restoreBtn = doc?.querySelector(
-            '.goog-te-button button, [id*="restore"]'
-          );
-          if (restoreBtn) restoreBtn.click();
-        } catch (e) { }
-      });
-
-      waitForTranslationState(
-        'id',
-        (success) => {
-          if (!success) {
-            // Jika Google tidak dapat merestore struktur teks in-memory, reload bersih ke ID asli
-            window.location.reload();
-            return;
-          }
-
-          setTimeout(() => {
-            removeTranslatingOverlay();
-            setIsTranslating(false);
-            lockRef.current = false;
-          }, 180);
-        },
-        600
-      );
-    }
+    // Reload bersih di bawah kabut putih agar Google Translate menginisialisasi
+    // pageLanguage berlawanan ('id' untuk mode EN, 'en' untuk mode ID) secara penuh.
+    window.location.reload();
   };
 
   return (
@@ -332,7 +337,7 @@ export const LanguageSwitcher: React.FC = () => {
         }}
       />
 
-      {/* Tombol Sakelar Segmented [ 🌐 ID | EN ] */}
+      {/* Tombol Sakelar Segmented [ 🌐 EN | ID ] */}
       <div
         className={`flex items-center bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs font-semibold shadow-2xs gap-0.5 transition-opacity duration-200 ${isTranslating ? 'opacity-70 pointer-events-none' : 'opacity-100'
           }`}
@@ -369,7 +374,7 @@ export const LanguageSwitcher: React.FC = () => {
               ? 'bg-[#FF5C35] text-white shadow-xs scale-[1.03]'
               : 'text-slate-600 hover:text-slate-900 hover:bg-slate-200/70'
             }`}
-          title="Tampilkan dalam Bahasa Indonesia (Asli)"
+          title="Terjemahkan ke Bahasa Indonesia"
         >
           {isTranslating && currentLang === 'id' && (
             <Loader2 size={11} className="animate-spin text-white" />

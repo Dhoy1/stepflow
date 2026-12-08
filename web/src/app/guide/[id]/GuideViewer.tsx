@@ -67,7 +67,7 @@ function AutoPauseYoutubePlayer({
         JSON.stringify({ event: 'command', func: 'pauseVideo', args: [] }),
         '*'
       );
-    } catch {}
+    } catch { }
   }, []);
 
   // 1. Auto-pause saat di-scroll keluar dari layar (< 25% terlihat)
@@ -115,7 +115,7 @@ function AutoPauseYoutubePlayer({
             new CustomEvent(STEPFLOW_VIDEO_PLAYING_EVENT, { detail: { playerId } })
           );
         }
-      } catch {}
+      } catch { }
     };
 
     const handleOtherVideoPlaying = (event: Event) => {
@@ -147,7 +147,7 @@ function AutoPauseYoutubePlayer({
           }),
           '*'
         );
-      } catch {}
+      } catch { }
     };
 
     registerListening();
@@ -476,24 +476,43 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
   const activeStepImage = activeStep?.annotatedScreenshot || activeStep?.screenshot || '';
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans">
+    <div className="min-h-screen bg-[#FCF9F6] text-slate-800 flex flex-col font-sans relative overflow-x-hidden">
+      {/* Subtle Bottom-Right Decorative Wave */}
+      <svg
+        viewBox="0 0 420 260"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className="pointer-events-none fixed bottom-0 right-0 w-[340px] sm:w-[440px] h-auto z-0 opacity-85"
+        aria-hidden="true"
+      >
+        <path
+          d="M90 260C140 170 250 150 320 95C365 60 395 25 420 0V260H90Z"
+          fill="#FFE8D6"
+          fillOpacity="0.65"
+        />
+        <path
+          d="M210 260C250 205 335 190 385 130C402 110 412 92 420 75V260H210Z"
+          fill="#FF8142"
+          fillOpacity="0.88"
+        />
+      </svg>
+
       {/* Top Navbar */}
-      <nav className="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200 px-3 sm:px-8 py-2.5 sm:py-3.5 flex items-center justify-between shadow-sm">
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0 flex-1 mr-2 overflow-hidden">
+      <nav className="sticky top-0 z-50 bg-[#FFFDFB]/95 backdrop-blur-sm border-b border-orange-100/80 px-3 sm:px-8 py-3 flex items-center justify-between">
+        <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1 mr-2 overflow-hidden">
           <a
             href="/"
-            className="flex items-center gap-1.5 text-xs text-slate-500 hover:text-slate-800 font-medium p-1 sm:px-2 sm:py-1 rounded-lg hover:bg-slate-100 transition-colors shrink-0"
+            className="flex items-center gap-1.5 text-xs text-slate-600 hover:text-[#FF5C35] font-medium px-2.5 py-1.5 rounded-lg bg-orange-50/70 hover:bg-orange-50 border border-orange-100/80 transition-colors shrink-0"
             title="Semua Panduan"
           >
-            <ArrowLeft size={16} />
+            <ArrowLeft size={14} />
             <span className="hidden sm:inline">Semua Panduan</span>
           </a>
-          <div className="h-4 w-[1px] bg-slate-200 shrink-0" />
           <div className="flex items-center gap-2 min-w-0 flex-1 overflow-hidden">
-            <div className="w-7 h-7 rounded-lg bg-[#FF5C35] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-sm">
+            <div className="w-7 h-7 rounded-lg bg-[#FF5C35] text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
               S
             </div>
-            <h1 className="text-xs sm:text-sm font-bold text-slate-900 truncate min-w-0 flex-1">
+            <h1 className="text-xs sm:text-sm font-semibold text-slate-900 truncate min-w-0 flex-1">
               {workflow.title}
             </h1>
           </div>
@@ -506,13 +525,13 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
 
           {/* Mode Switcher (Desktop) */}
           {hasSteps && (
-            <div className="hidden md:flex items-center bg-slate-100 p-0.5 rounded-lg border border-slate-200 text-xs">
+            <div className="hidden md:flex items-center bg-orange-50/70 p-0.5 rounded-xl border border-orange-100/90 text-xs">
               <button
                 type="button"
                 onClick={() => setViewMode('scroll')}
-                className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'scroll'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900'
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${viewMode === 'scroll'
+                  ? 'bg-white text-[#FF5C35] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
                 Mode Gulir
@@ -520,9 +539,9 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
               <button
                 type="button"
                 onClick={() => setViewMode('interactive')}
-                className={`px-3 py-1.5 rounded-md font-medium transition-all ${viewMode === 'interactive'
-                  ? 'bg-white text-slate-900 shadow-sm'
-                  : 'text-slate-500 hover:text-slate-900'
+                className={`px-3 py-1.5 rounded-lg font-semibold transition-all ${viewMode === 'interactive'
+                  ? 'bg-white text-[#FF5C35] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
                   }`}
               >
                 Mode Interaktif
@@ -536,7 +555,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
             onClick={handleEditClick}
             disabled={isNavigatingToEdit}
             title="Edit judul, keterangan langkah, atau gambar (Perlu PIN Tim)"
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-lg border border-orange-200 bg-orange-50 hover:bg-orange-100 text-[#FF5C35] transition-all shadow-xs disabled:opacity-60"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold rounded-xl border border-orange-200 bg-orange-50/90 hover:bg-orange-100 text-[#FF5C35] transition-all shadow-2xs disabled:opacity-60"
           >
             {isNavigatingToEdit ? (
               <>
@@ -555,7 +574,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
           <button
             type="button"
             onClick={handleCopyLink}
-            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-200 hover:bg-slate-100 text-slate-700 transition-colors"
+            className="hidden sm:flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-xl border border-slate-200/90 bg-white hover:bg-slate-50 text-slate-700 transition-colors shadow-2xs"
           >
             {isCopied ? <Check size={14} className="text-emerald-500" /> : <Share2 size={14} />}
             <span>{isCopied ? 'Tersalin!' : 'Bagikan'}</span>
@@ -679,272 +698,282 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
       </nav>
 
       {/* Main Container */}
-      <main className="flex-1 max-w-4xl w-full mx-auto p-3.5 sm:p-8 flex flex-col gap-6 sm:gap-8">
+      <main className="relative z-10 flex-1 max-w-4xl w-full mx-auto px-3.5 sm:px-8 py-6 sm:py-9 flex flex-col gap-6 sm:gap-7">
         {/* Document Header Card */}
-        <header className="bg-white p-4 sm:p-8 rounded-2xl border border-slate-200 shadow-sm flex flex-col gap-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="bg-orange-100 text-orange-700 text-xs font-bold px-2.5 py-1 rounded-full">
-              {hasSteps
-                ? `${workflow.steps.length} Langkah`
-                : mainVideoEmbed
-                  ? 'Panduan Video'
-                  : '0 Langkah'}
-            </span>
-            {mainVideoEmbed && hasSteps && (
-              <span className="bg-rose-50 text-rose-600 border border-rose-200 text-xs font-bold px-2.5 py-1 rounded-full flex items-center gap-1">
-                <Video size={12} /> Video
+        <header className="bg-white rounded-2xl border border-orange-100/90 shadow-[0_8px_28px_-8px_rgba(124,45,18,0.08)] overflow-hidden">
+          <div className="bg-gradient-to-r from-[#FFFDFB] via-[#FFF6EE] to-[#FFEAD9]/70 px-5 sm:px-8 pt-5 sm:pt-6 pb-5 border-b border-orange-100/70 flex flex-col gap-3.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="bg-orange-50 text-[#FF5C35] border border-orange-200/80 text-xs font-semibold px-2.5 py-1 rounded-full tabular-nums">
+                {hasSteps
+                  ? `${workflow.steps.length} Langkah`
+                  : mainVideoEmbed
+                    ? 'Panduan Video'
+                    : '0 Langkah'}
               </span>
-            )}
-            <span className="text-xs text-slate-400 font-medium">
-              Dipublikasikan: {new Date(workflow.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric' })}
-            </span>
+              {mainVideoEmbed && hasSteps && (
+                <span className="bg-rose-50 text-rose-600 border border-rose-200/80 text-xs font-semibold px-2.5 py-1 rounded-full flex items-center gap-1">
+                  <Video size={12} /> Video
+                </span>
+              )}
+              <span className="text-xs text-slate-500 font-medium">
+                {`Dipublikasikan: ${new Date(workflow.createdAt).toLocaleDateString('id-ID', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Asia/Jakarta' })}`}
+              </span>
 
-            {/* Category Badge & Inline Edit */}
-            {isEditingCategory ? (
-              <div className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 rounded-lg px-2 py-1 shadow-xs">
-                <Tag size={12} className="text-[#FF5C35] shrink-0" />
-                <input
-                  list="guide-category-suggestions"
-                  value={categoryInput}
-                  onChange={(e) => setCategoryInput(e.target.value)}
-                  placeholder="Kategori..."
-                  className="text-xs font-semibold px-2 py-0.5 rounded bg-white border border-slate-300 focus:border-[#FF5C35] focus:outline-none w-36 sm:w-44 text-slate-800"
-                />
-                <datalist id="guide-category-suggestions">
-                  <option value="General SOP" />
-                  <option value="Human Resources" />
-                  <option value="Finance & Accounting" />
-                  <option value="IT & Operations" />
-                  <option value="Customer Support" />
-                  <option value="Sales & Marketing" />
-                </datalist>
+              {/* Category Badge & Inline Edit */}
+              {isEditingCategory ? (
+                <div className="flex items-center gap-1.5 bg-orange-50 border border-orange-200 rounded-lg px-2 py-1 shadow-xs">
+                  <Tag size={12} className="text-[#FF5C35] shrink-0" />
+                  <input
+                    list="guide-category-suggestions"
+                    value={categoryInput}
+                    onChange={(e) => setCategoryInput(e.target.value)}
+                    placeholder="Kategori..."
+                    className="text-xs font-semibold px-2 py-0.5 rounded bg-white border border-slate-300 focus:border-[#FF5C35] focus:outline-none w-36 sm:w-44 text-slate-800"
+                  />
+                  <datalist id="guide-category-suggestions">
+                    <option value="General SOP" />
+                    <option value="Human Resources" />
+                    <option value="Finance & Accounting" />
+                    <option value="IT & Operations" />
+                    <option value="Customer Support" />
+                    <option value="Sales & Marketing" />
+                  </datalist>
+                  <button
+                    type="button"
+                    onClick={handleSaveCategory}
+                    disabled={isSavingCategory}
+                    className="px-2.5 py-1 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-[11px] font-bold rounded flex items-center gap-1 disabled:opacity-50 transition-colors shadow-xs"
+                    title="Simpan kategori"
+                  >
+                    {isSavingCategory ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
+                    <span>Simpan</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setCategoryInput(workflow.category || 'General SOP');
+                      setIsEditingCategory(false);
+                    }}
+                    className="px-2 py-1 text-slate-500 hover:text-slate-800 text-[11px] font-semibold rounded hover:bg-slate-200 transition-colors"
+                  >
+                    Batal
+                  </button>
+                </div>
+              ) : (
+                <div className="group/cat flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full transition-colors">
+                  <Tag size={11} className="text-slate-500 shrink-0" />
+                  <span>{workflow.category || 'General SOP'}</span>
+                  <button
+                    type="button"
+                    onClick={handleStartEditCategory}
+                    className="text-slate-400 hover:text-[#FF5C35] transition-colors ml-0.5"
+                    title="Ubah Kategori (memerlukan PIN editor)"
+                  >
+                    <Edit size={11} />
+                  </button>
+                </div>
+              )}
+
+              {/* Internal Only: Editor Log Badge (Hidden from public audience) */}
+              {isAuth && workflow.lastEditedBy && (
+                <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
+                  🔒 Log Tim: Diedit oleh {workflow.lastEditedBy}
+                </span>
+              )}
+            </div>
+
+            <div className="flex items-center gap-3.5">
+              <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#FFF8F2] to-[#FFEAD9] border border-orange-200/70 text-[#FF7A38] hidden sm:flex items-center justify-center shrink-0">
+                {mainVideoEmbed && !hasSteps ? <Video size={20} /> : <FileText size={20} />}
+              </div>
+              <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
+                {workflow.title}
+              </h1>
+            </div>
+
+            {/* Mode Switcher untuk Layar Ponsel & Tablet Kecil (md:hidden) */}
+            {hasSteps && (
+              <div className="flex md:hidden items-center bg-white/90 p-1 rounded-xl border border-orange-100 text-xs">
                 <button
                   type="button"
-                  onClick={handleSaveCategory}
-                  disabled={isSavingCategory}
-                  className="px-2.5 py-1 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-[11px] font-bold rounded flex items-center gap-1 disabled:opacity-50 transition-colors shadow-xs"
-                  title="Simpan kategori"
+                  onClick={() => setViewMode('scroll')}
+                  className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'scroll'
+                    ? 'bg-orange-50 text-[#FF5C35] shadow-2xs font-bold'
+                    : 'text-slate-500 hover:text-slate-900'
+                    }`}
                 >
-                  {isSavingCategory ? <Loader2 size={11} className="animate-spin" /> : <Check size={11} />}
-                  <span>Simpan</span>
+                  📜 Mode Gulir
                 </button>
                 <button
                   type="button"
-                  onClick={() => {
-                    setCategoryInput(workflow.category || 'General SOP');
-                    setIsEditingCategory(false);
-                  }}
-                  className="px-2 py-1 text-slate-500 hover:text-slate-800 text-[11px] font-semibold rounded hover:bg-slate-200 transition-colors"
+                  onClick={() => setViewMode('interactive')}
+                  className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'interactive'
+                    ? 'bg-orange-50 text-[#FF5C35] shadow-2xs font-bold'
+                    : 'text-slate-500 hover:text-slate-900'
+                    }`}
                 >
-                  Batal
+                  👆 Interaktif
                 </button>
               </div>
-            ) : (
-              <div className="group/cat flex items-center gap-1.5 bg-slate-100 hover:bg-slate-200/80 border border-slate-200/80 text-slate-700 text-xs font-semibold px-2.5 py-1 rounded-full transition-colors">
-                <Tag size={11} className="text-slate-500 shrink-0" />
-                <span>{workflow.category || 'General SOP'}</span>
-                <button
-                  type="button"
-                  onClick={handleStartEditCategory}
-                  className="text-slate-400 hover:text-[#FF5C35] transition-colors ml-0.5"
-                  title="Ubah Kategori (memerlukan PIN editor)"
-                >
-                  <Edit size={11} />
-                </button>
-              </div>
-            )}
-
-            {/* Internal Only: Editor Log Badge (Hidden from public audience) */}
-            {isAuth && workflow.lastEditedBy && (
-              <span className="text-xs text-amber-800 bg-amber-50 border border-amber-200 px-2.5 py-0.5 rounded-full font-semibold flex items-center gap-1">
-                🔒 Log Tim: Diedit oleh {workflow.lastEditedBy}
-              </span>
             )}
           </div>
 
-          <h1 className="text-xl sm:text-3xl font-extrabold text-slate-900 tracking-tight leading-snug">
-            {workflow.title}
-          </h1>
+          <div className="p-5 sm:px-8 sm:py-6 flex flex-col gap-3 bg-white">
 
-          {/* Mode Switcher untuk Layar Ponsel (sm:hidden) */}
-          {hasSteps && (
-            <div className="flex sm:hidden items-center bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
-              <button
-                type="button"
-                onClick={() => setViewMode('scroll')}
-                className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'scroll'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-500 hover:text-slate-900'
-                  }`}
-              >
-                📜 Mode Gulir
-              </button>
-              <button
-                type="button"
-                onClick={() => setViewMode('interactive')}
-                className={`flex-1 py-1.5 rounded-lg font-medium transition-all text-center ${viewMode === 'interactive'
-                  ? 'bg-white text-slate-900 shadow-xs font-bold'
-                  : 'text-slate-500 hover:text-slate-900'
-                  }`}
-              >
-                👆 Interaktif
-              </button>
-            </div>
-          )}
+            {/* Subtitle / Description Section with Edit Capability */}
+            {isEditingDesc ? (
+              <div className="my-1 p-3.5 bg-orange-50/70 border border-orange-200 rounded-xl flex flex-col gap-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-orange-950 flex items-center gap-1.5">
+                    <Edit size={13} className="text-[#FF5C35]" /> Edit Keterangan / Subtitle Panduan:
+                  </span>
+                  <span className="text-[11px] text-slate-500 hidden sm:inline">
+                    Teks terbaru akan otomatis tercetak di PDF, PPT, dan Word
+                  </span>
+                </div>
+                <textarea
+                  value={descInput}
+                  onChange={(e) => setDescInput(e.target.value)}
+                  placeholder="Tuliskan keterangan / subtitle panduan di sini..."
+                  rows={2}
+                  className="w-full text-sm text-slate-800 bg-white border border-slate-300 focus:border-[#FF5C35] focus:ring-1 focus:ring-[#FF5C35] rounded-lg p-2.5 outline-none font-medium transition-all resize-y shadow-xs"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setDescInput(workflow.description || '');
+                      setIsEditingDesc(false);
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveDescription}
+                    disabled={isSavingDesc}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-xs font-bold rounded-lg shadow-xs transition-colors disabled:opacity-50"
+                  >
+                    {isSavingDesc ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                    <span>Simpan Keterangan</span>
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="group flex items-start justify-between gap-3">
+                <p className="text-sm sm:text-base text-slate-600 leading-relaxed flex-1">
+                  {workflow.description || (
+                    <span className="italic text-slate-400">Belum ada keterangan / subtitle.</span>
+                  )}
+                </p>
+                <button
+                  type="button"
+                  onClick={handleStartEditDesc}
+                  className="opacity-75 group-hover:opacity-100 hover:text-[#FF5C35] text-slate-400 px-2 py-1 rounded-md hover:bg-orange-50 border border-transparent hover:border-orange-200 transition-all flex items-center gap-1.5 text-xs font-semibold shrink-0"
+                  title="Edit teks subtitle ini"
+                >
+                  <Edit size={13} />
+                  <span>Edit Subtitle</span>
+                </button>
+              </div>
+            )}
 
-          {/* Subtitle / Description Section with Edit Capability */}
-          {isEditingDesc ? (
-            <div className="my-1 p-3.5 bg-orange-50/70 border border-orange-200 rounded-xl flex flex-col gap-2.5">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-orange-950 flex items-center gap-1.5">
-                  <Edit size={13} className="text-[#FF5C35]" /> Edit Keterangan / Subtitle Panduan:
-                </span>
-                <span className="text-[11px] text-slate-500 hidden sm:inline">
-                  Teks terbaru akan otomatis tercetak di PDF, PPT, dan Word
-                </span>
+            {/* Target URL with Edit Capability (Protected by Team PIN) */}
+            {isEditingTargetUrl ? (
+              <div className="pt-3 flex flex-col gap-2.5 p-3.5 bg-purple-50/70 border border-purple-200 rounded-xl">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-purple-950 flex items-center gap-1.5">
+                    <Globe size={13} className="text-purple-600" /> Edit Link Target Aplikasi / Halaman:
+                  </span>
+                  <span className="text-[11px] text-slate-500 hidden sm:inline">
+                    Contoh: https://portal.internal.com/modul
+                  </span>
+                </div>
+                <input
+                  type="url"
+                  value={targetUrlInput}
+                  onChange={(e) => setTargetUrlInput(e.target.value)}
+                  placeholder="https://..."
+                  className="w-full text-xs text-slate-800 bg-white border border-slate-300 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 rounded-lg p-2.5 outline-none font-medium transition-all shadow-xs"
+                />
+                <div className="flex items-center justify-end gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTargetUrlInput(workflow.targetUrl || '');
+                      setIsEditingTargetUrl(false);
+                    }}
+                    className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
+                  >
+                    Batal
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleSaveTargetUrl}
+                    disabled={isSavingTargetUrl}
+                    className="flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors disabled:opacity-50"
+                  >
+                    {isSavingTargetUrl ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
+                    <span>Simpan Link</span>
+                  </button>
+                </div>
               </div>
-              <textarea
-                value={descInput}
-                onChange={(e) => setDescInput(e.target.value)}
-                placeholder="Tuliskan keterangan / subtitle panduan di sini..."
-                rows={2}
-                className="w-full text-sm text-slate-800 bg-white border border-slate-300 focus:border-[#FF5C35] focus:ring-1 focus:ring-[#FF5C35] rounded-lg p-2.5 outline-none font-medium transition-all resize-y shadow-xs"
-              />
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setDescInput(workflow.description || '');
-                    setIsEditingDesc(false);
-                  }}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveDescription}
-                  disabled={isSavingDesc}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-[#FF5C35] hover:bg-[#E54A24] text-white text-xs font-bold rounded-lg shadow-xs transition-colors disabled:opacity-50"
-                >
-                  {isSavingDesc ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-                  <span>Simpan Keterangan</span>
-                </button>
+            ) : workflow.targetUrl ? (
+              <div className="pt-3 flex flex-wrap items-center gap-3">
+                <div className="group/target flex items-center gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-xl hover:border-purple-300 transition-colors">
+                  <Globe size={13} className="text-purple-600 flex-shrink-0" />
+                  <span className="text-slate-400 font-medium">Target:</span>
+                  <a
+                    href={workflow.targetUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="text-purple-700 hover:text-purple-900 hover:underline font-semibold truncate max-w-xs sm:max-w-md flex items-center gap-1"
+                    title={workflow.targetUrl}
+                  >
+                    {workflow.targetUrl}
+                    <ExternalLink size={11} className="flex-shrink-0 text-slate-400" />
+                  </a>
+                  <button
+                    type="button"
+                    onClick={handleStartEditTargetUrl}
+                    className="opacity-70 group-hover/target:opacity-100 text-slate-400 hover:text-purple-700 transition-all p-1 hover:bg-purple-50 rounded ml-1"
+                    title="Edit tautan target aplikasi (memerlukan PIN editor)"
+                  >
+                    <Edit size={12} />
+                  </button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <div className="group flex items-start justify-between gap-3">
-              <p className="text-sm sm:text-base text-slate-600 leading-relaxed flex-1">
-                {workflow.description || (
-                  <span className="italic text-slate-400">Belum ada keterangan / subtitle.</span>
-                )}
-              </p>
-              <button
-                type="button"
-                onClick={handleStartEditDesc}
-                className="opacity-75 group-hover:opacity-100 hover:text-[#FF5C35] text-slate-400 px-2 py-1 rounded-md hover:bg-orange-50 border border-transparent hover:border-orange-200 transition-all flex items-center gap-1.5 text-xs font-semibold shrink-0"
-                title="Edit teks subtitle ini"
-              >
-                <Edit size={13} />
-                <span>Edit Subtitle</span>
-              </button>
-            </div>
-          )}
-
-          {/* Target URL with Edit Capability (Protected by Team PIN) */}
-          {isEditingTargetUrl ? (
-            <div className="pt-3 flex flex-col gap-2.5 p-3.5 bg-purple-50/70 border border-purple-200 rounded-xl">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-purple-950 flex items-center gap-1.5">
-                  <Globe size={13} className="text-purple-600" /> Edit Link Target Aplikasi / Halaman:
-                </span>
-                <span className="text-[11px] text-slate-500 hidden sm:inline">
-                  Contoh: https://portal.internal.com/modul
-                </span>
-              </div>
-              <input
-                type="url"
-                value={targetUrlInput}
-                onChange={(e) => setTargetUrlInput(e.target.value)}
-                placeholder="https://..."
-                className="w-full text-xs text-slate-800 bg-white border border-slate-300 focus:border-purple-600 focus:ring-1 focus:ring-purple-600 rounded-lg p-2.5 outline-none font-medium transition-all shadow-xs"
-              />
-              <div className="flex items-center justify-end gap-2">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setTargetUrlInput(workflow.targetUrl || '');
-                    setIsEditingTargetUrl(false);
-                  }}
-                  className="px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition-colors"
-                >
-                  Batal
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveTargetUrl}
-                  disabled={isSavingTargetUrl}
-                  className="flex items-center gap-1.5 px-3.5 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold rounded-lg shadow-xs transition-colors disabled:opacity-50"
-                >
-                  {isSavingTargetUrl ? <Loader2 size={13} className="animate-spin" /> : <CheckCircle2 size={13} />}
-                  <span>Simpan Link</span>
-                </button>
-              </div>
-            </div>
-          ) : workflow.targetUrl ? (
-            <div className="pt-3 flex flex-wrap items-center gap-3">
-              <div className="group/target flex items-center gap-2 text-xs text-slate-500 bg-slate-50 border border-slate-200/80 px-3.5 py-2 rounded-xl hover:border-purple-300 transition-colors">
-                <Globe size={13} className="text-purple-600 flex-shrink-0" />
-                <span className="text-slate-400 font-medium">Target:</span>
-                <a
-                  href={workflow.targetUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-purple-700 hover:text-purple-900 hover:underline font-semibold truncate max-w-xs sm:max-w-md flex items-center gap-1"
-                  title={workflow.targetUrl}
-                >
-                  {workflow.targetUrl}
-                  <ExternalLink size={11} className="flex-shrink-0 text-slate-400" />
-                </a>
+            ) : (
+              <div className="pt-2">
                 <button
                   type="button"
                   onClick={handleStartEditTargetUrl}
-                  className="opacity-70 group-hover/target:opacity-100 text-slate-400 hover:text-purple-700 transition-all p-1 hover:bg-purple-50 rounded ml-1"
-                  title="Edit tautan target aplikasi (memerlukan PIN editor)"
+                  className="text-xs text-slate-400 hover:text-purple-700 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 transition-all font-medium"
+                  title="Tambahkan link target aplikasi (memerlukan PIN editor)"
                 >
-                  <Edit size={12} />
+                  <Globe size={13} className="text-slate-400" />
+                  <span>+ Tambah Link Target URL</span>
                 </button>
               </div>
-            </div>
-          ) : (
-            <div className="pt-2">
-              <button
-                type="button"
-                onClick={handleStartEditTargetUrl}
-                className="text-xs text-slate-400 hover:text-purple-700 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-dashed border-slate-200 hover:border-purple-300 hover:bg-purple-50/50 transition-all font-medium"
-                title="Tambahkan link target aplikasi (memerlukan PIN editor)"
-              >
-                <Globe size={13} className="text-slate-400" />
-                <span>+ Tambah Link Target URL</span>
-              </button>
-            </div>
-          )}
+            )}
+          </div>
         </header>
 
         {/* Video Tutorial Utama (Opsional) */}
         {mainVideoEmbed && (
-          <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-4 sm:px-6 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-              <span className="inline-flex items-center gap-1.5 text-xs font-bold text-rose-600 bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-full">
+          <section className="bg-white rounded-2xl border border-slate-200/75 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.06)] overflow-hidden">
+            <div className="px-4 sm:px-6 py-3 bg-gradient-to-r from-[#FFFDFB] to-[#FFF6EE]/60 border-b border-orange-100/70 flex items-center justify-between gap-2">
+              <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200/80 px-2.5 py-1 rounded-full">
                 <Video size={13} /> Video Tutorial Utama
               </span>
               {hasSteps && (
-                <span className="text-[11px] text-slate-400 font-medium hidden sm:inline">
+                <span className="text-[11px] text-slate-500 font-medium hidden sm:inline">
                   Lihat ringkasan video atau ikuti langkah di bawah
                 </span>
               )}
             </div>
-            <div className="p-2.5 sm:p-5 bg-slate-950/5">
+            <div className="p-2.5 sm:p-5 bg-[#FAF6F2]">
               <AutoPauseYoutubePlayer
                 videoUrl={workflow.videoUrl}
                 title={`Video - ${workflow.title}`}
@@ -957,140 +986,140 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
         {/* Mode: Scrollable Timeline / Interactive */}
         {!hasSteps ? (
           !mainVideoEmbed && (
-            <div className="bg-white rounded-2xl border border-dashed border-slate-200 p-10 text-center text-sm text-slate-400">
+            <div className="bg-white rounded-2xl border border-dashed border-orange-200/80 p-10 text-center text-sm text-slate-400">
               Panduan ini belum memiliki langkah maupun video.
             </div>
           )
         ) : viewMode === 'scroll' ? (
-          <div className="space-y-8">
+          <div className="space-y-6">
             {workflow.steps.map((step, idx) => {
               const stepVideoEmbed = getYoutubeEmbedUrl(step.videoUrl);
               const stepImage = step.annotatedScreenshot || step.screenshot || '';
               return (
-              <article
-                key={step.id || idx}
-                id={`step-${idx + 1}`}
-                className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden transition-all hover:border-slate-300"
-              >
-                {/* Step Header */}
-                <div className="p-4 sm:p-6 border-b border-slate-100 flex flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2.5 min-w-0">
-                      <span className="w-7 h-7 rounded-full bg-[#FF5C35] text-white flex items-center justify-center text-xs font-bold shadow-sm shrink-0">
-                        {idx + 1}
-                      </span>
-                      <h2 className="text-sm sm:text-lg font-bold text-slate-900 leading-snug">
-                        {step.title}
-                      </h2>
-                    </div>
-                    {isAuth && (
-                      <button
-                        onClick={handleEditClick}
-                        className="text-xs text-slate-400 hover:text-orange-600 flex items-center gap-1 font-semibold px-2 py-1 rounded-md hover:bg-orange-50 transition-colors shrink-0"
-                        title="Edit teks instruksi atau gambar langkah ini"
-                      >
-                        <Edit size={12} /> <span className="hidden sm:inline">Edit Teks</span>
-                      </button>
-                    )}
-                  </div>
-
-                  {step.description && (
-                    <p className="text-xs sm:text-sm text-slate-600 ml-0 mt-1 sm:ml-9 sm:mt-0 leading-relaxed">
-                      {step.description}
-                    </p>
-                  )}
-
-                  {/* Callout */}
-                  {step.callout && step.callout.type !== 'none' && step.callout.text && (
-                    <div
-                      className={`ml-0 mt-2 sm:ml-9 sm:mt-1.5 p-2.5 sm:p-3 rounded-xl border text-xs flex items-start gap-2.5 shadow-2xs ${step.callout.type === 'tip'
-                        ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
-                        : step.callout.type === 'warning'
-                          ? 'bg-amber-50/90 border-amber-200 text-amber-900'
-                          : 'bg-blue-50/90 border-blue-200 text-blue-900'
-                        }`}
-                    >
-                      {step.callout.type === 'tip' && (
-                        <Lightbulb size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />
-                      )}
-                      {step.callout.type === 'warning' && (
-                        <AlertTriangle size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
-                      )}
-                      {step.callout.type === 'info' && (
-                        <Info size={15} className="text-blue-600 flex-shrink-0 mt-0.5" />
-                      )}
-                      <div className="flex-1 flex flex-wrap items-center gap-1.5 leading-relaxed">
-                        <span
-                          className={`font-extrabold uppercase tracking-wide text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${step.callout.type === 'tip'
-                            ? 'bg-emerald-200/80 text-emerald-900'
-                            : step.callout.type === 'warning'
-                              ? 'bg-amber-200/80 text-amber-900'
-                              : 'bg-blue-200/80 text-blue-900'
-                            }`}
-                        >
-                          {step.callout.type === 'tip'
-                            ? 'TIPS'
-                            : step.callout.type === 'warning'
-                              ? 'PERINGATAN'
-                              : 'INFO'}
+                <article
+                  key={step.id || idx}
+                  id={`step-${idx + 1}`}
+                  className="bg-white rounded-2xl border border-slate-200/75 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.06)] hover:shadow-[0_12px_28px_-6px_rgba(255,92,53,0.1)] hover:border-orange-200 overflow-hidden transition-all"
+                >
+                  {/* Step Header */}
+                  <div className="p-4 sm:p-6 bg-white border-b border-orange-100/60 flex flex-col gap-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span className="w-7 h-7 rounded-xl bg-[#FF5C35] text-white flex items-center justify-center text-xs font-bold shrink-0 shadow-xs tabular-nums">
+                          {idx + 1}
                         </span>
-                        <span className="font-medium text-slate-800">{step.callout.text}</span>
+                        <h2 className="text-sm sm:text-lg font-bold text-slate-900 leading-snug">
+                          {step.title}
+                        </h2>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                {/* Screenshot & Video Visual */}
-                {(stepVideoEmbed || stepImage) && (
-                  <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center gap-4">
-                    {stepVideoEmbed && (
-                      <AutoPauseYoutubePlayer
-                        videoUrl={step.videoUrl}
-                        title={`Video Langkah ${idx + 1}: ${step.title}`}
-                        pauseSignal={viewMode}
-                      />
-                    )}
-                    {stepImage && (
-                      <>
-                        <img
-                          src={stepImage}
-                          alt={step.title}
-                          onClick={() => setLightboxImage({
-                            src: stepImage,
-                            title: `${idx + 1}. ${step.title}`
-                          })}
-                          className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[550px] cursor-zoom-in active:scale-[0.99] transition-transform"
-                          loading="lazy"
-                        />
-                        <div
-                          onClick={() => setLightboxImage({
-                            src: stepImage,
-                            title: `${idx + 1}. ${step.title}`
-                          })}
-                          className="sm:hidden mt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
+                      {isAuth && (
+                        <button
+                          onClick={handleEditClick}
+                          className="text-xs text-slate-400 hover:text-orange-600 flex items-center gap-1 font-semibold px-2 py-1 rounded-md hover:bg-orange-50 transition-colors shrink-0"
+                          title="Edit teks instruksi atau gambar langkah ini"
                         >
-                          <ZoomIn size={13} className="text-[#FF5C35]" />
-                          <span>Ketuk gambar untuk memperbesar</span>
+                          <Edit size={12} /> <span className="hidden sm:inline">Edit Teks</span>
+                        </button>
+                      )}
+                    </div>
+
+                    {step.description && (
+                      <p className="text-xs sm:text-sm text-slate-600 ml-0 mt-1 sm:ml-9 sm:mt-0 leading-relaxed">
+                        {step.description}
+                      </p>
+                    )}
+
+                    {/* Callout */}
+                    {step.callout && step.callout.type !== 'none' && step.callout.text && (
+                      <div
+                        className={`ml-0 mt-2 sm:ml-9 sm:mt-1.5 p-2.5 sm:p-3 rounded-xl border text-xs flex items-start gap-2.5 shadow-2xs ${step.callout.type === 'tip'
+                          ? 'bg-emerald-50/90 border-emerald-200 text-emerald-900'
+                          : step.callout.type === 'warning'
+                            ? 'bg-amber-50/90 border-amber-200 text-amber-900'
+                            : 'bg-blue-50/90 border-blue-200 text-blue-900'
+                          }`}
+                      >
+                        {step.callout.type === 'tip' && (
+                          <Lightbulb size={15} className="text-emerald-600 flex-shrink-0 mt-0.5" />
+                        )}
+                        {step.callout.type === 'warning' && (
+                          <AlertTriangle size={15} className="text-amber-600 flex-shrink-0 mt-0.5" />
+                        )}
+                        {step.callout.type === 'info' && (
+                          <Info size={15} className="text-blue-600 flex-shrink-0 mt-0.5" />
+                        )}
+                        <div className="flex-1 flex flex-wrap items-center gap-1.5 leading-relaxed">
+                          <span
+                            className={`font-extrabold uppercase tracking-wide text-[10px] px-1.5 py-0.5 rounded-md shrink-0 ${step.callout.type === 'tip'
+                              ? 'bg-emerald-200/80 text-emerald-900'
+                              : step.callout.type === 'warning'
+                                ? 'bg-amber-200/80 text-amber-900'
+                                : 'bg-blue-200/80 text-blue-900'
+                              }`}
+                          >
+                            {step.callout.type === 'tip'
+                              ? 'TIPS'
+                              : step.callout.type === 'warning'
+                                ? 'PERINGATAN'
+                                : 'INFO'}
+                          </span>
+                          <span className="font-medium text-slate-800">{step.callout.text}</span>
                         </div>
-                      </>
+                      </div>
                     )}
                   </div>
-                )}
-              </article>
+
+                  {/* Screenshot & Video Visual */}
+                  {(stepVideoEmbed || stepImage) && (
+                    <div className="bg-[#FAF6F2] p-3 sm:p-6 flex flex-col items-center justify-center gap-4">
+                      {stepVideoEmbed && (
+                        <AutoPauseYoutubePlayer
+                          videoUrl={step.videoUrl}
+                          title={`Video Langkah ${idx + 1}: ${step.title}`}
+                          pauseSignal={viewMode}
+                        />
+                      )}
+                      {stepImage && (
+                        <>
+                          <img
+                            src={stepImage}
+                            alt={step.title}
+                            onClick={() => setLightboxImage({
+                              src: stepImage,
+                              title: `${idx + 1}. ${step.title}`
+                            })}
+                            className="max-w-full rounded-xl shadow-md ring-1 ring-orange-100 object-contain max-h-[550px] cursor-zoom-in active:scale-[0.99] transition-transform"
+                            loading="lazy"
+                          />
+                          <div
+                            onClick={() => setLightboxImage({
+                              src: stepImage,
+                              title: `${idx + 1}. ${step.title}`
+                            })}
+                            className="sm:hidden mt-1 flex items-center justify-center gap-1.5 text-[11px] text-slate-500 font-medium cursor-pointer active:text-[#FF5C35]"
+                          >
+                            <ZoomIn size={13} className="text-[#FF5C35]" />
+                            <span>Ketuk gambar untuk memperbesar</span>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  )}
+                </article>
               );
             })}
           </div>
         ) : (
           /* Mode: Interactive Stepper Carousel */
-          <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden flex flex-col">
-            <div className="p-4 sm:p-6 border-b border-slate-100 flex items-center justify-between">
+          <div className="bg-white rounded-2xl border border-slate-200/75 shadow-[0_6px_22px_-6px_rgba(15,23,42,0.06)] overflow-hidden flex flex-col">
+            <div className="p-4 sm:p-6 bg-gradient-to-r from-[#FFFDFB] to-[#FFF6EE]/60 border-b border-orange-100/70 flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <span className="w-8 h-8 rounded-full bg-[#FF5C35] text-white flex items-center justify-center text-sm font-bold shadow-sm shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#FF5C35] text-white flex items-center justify-center text-sm font-bold shrink-0 shadow-xs tabular-nums">
                   {activeStepIndex + 1}
                 </span>
                 <div>
-                  <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">
-                    Langkah {activeStepIndex + 1} dari {workflow.steps.length}
+                  <span className="text-[11px] font-semibold text-[#FF5C35] uppercase tracking-wider">
+                    {`Langkah ${activeStepIndex + 1} dari ${workflow.steps.length}`}
                   </span>
                   <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
                     {workflow.steps[activeStepIndex]?.title}
@@ -1179,7 +1208,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
               )}
 
             {/* Screenshot & Video */}
-            <div className="bg-slate-950/5 p-2.5 sm:p-6 flex flex-col items-center justify-center gap-4 min-h-[220px] sm:min-h-[400px]">
+            <div className="bg-[#FAF6F2] p-3 sm:p-6 flex flex-col items-center justify-center gap-4 min-h-[220px] sm:min-h-[400px]">
               {activeStepVideoEmbed && (
                 <AutoPauseYoutubePlayer
                   key={activeStep?.id || activeStepIndex}
@@ -1201,7 +1230,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
                         });
                       }
                     }}
-                    className="max-w-full rounded-xl shadow-md border border-slate-200 object-contain max-h-[580px] cursor-zoom-in active:scale-[0.99] transition-transform"
+                    className="max-w-full rounded-xl shadow-md ring-1 ring-orange-100 object-contain max-h-[580px] cursor-zoom-in active:scale-[0.99] transition-transform"
                   />
                   <div
                     onClick={() => {
@@ -1222,7 +1251,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
             </div>
 
             {/* Bottom Stepper Progress Bar & Mobile Navigation */}
-            <div className="p-3.5 sm:p-4 bg-white border-t border-slate-100 flex flex-col gap-3">
+            <div className="p-3.5 sm:p-4 bg-[#FFFDFB] border-t border-orange-100/70 flex flex-col gap-3">
               {/* Mobile Thumb-Friendly Navigation Buttons (sm:hidden) */}
               <div className="flex sm:hidden items-center gap-2">
                 <button
@@ -1248,21 +1277,29 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
               </div>
 
               {/* Progress Bar & Dots */}
-              <div className="flex items-center justify-between">
-                <span className="text-xs text-slate-400 font-medium">
-                  Kemajuan: {Math.round(((activeStepIndex + 1) / workflow.steps.length) * 100)}%
-                </span>
-                <div className="flex items-center gap-1 overflow-x-auto max-w-[200px] sm:max-w-none py-1">
-                  {workflow.steps.map((_, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setActiveStepIndex(i)}
-                      className={`h-2 rounded-full transition-all shrink-0 ${i === activeStepIndex ? 'w-6 bg-[#FF5C35]' : 'w-2 bg-slate-200 hover:bg-slate-300'
-                        }`}
-                      title={`Ke langkah ${i + 1}`}
-                    />
-                  ))}
+              <div className="flex flex-col gap-2.5">
+                <div className="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                  <div
+                    className="h-full bg-[#FF5C35] rounded-full transition-all duration-300"
+                    style={{ width: `${Math.round(((activeStepIndex + 1) / workflow.steps.length) * 100)}%` }}
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-xs text-slate-500 font-medium tabular-nums">
+                    {`Kemajuan: ${Math.round(((activeStepIndex + 1) / workflow.steps.length) * 100)}%`}
+                  </span>
+                  <div className="flex items-center gap-1 overflow-x-auto max-w-[200px] sm:max-w-none py-1">
+                    {workflow.steps.map((_, i) => (
+                      <button
+                        key={i}
+                        type="button"
+                        onClick={() => setActiveStepIndex(i)}
+                        className={`h-2 rounded-full transition-all shrink-0 ${i === activeStepIndex ? 'w-6 bg-[#FF5C35]' : 'w-2 bg-slate-200 hover:bg-slate-300'
+                          }`}
+                        title={`Ke langkah ${i + 1}`}
+                      />
+                    ))}
+                  </div>
                 </div>
               </div>
             </div>
@@ -1270,8 +1307,14 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
         )}
       </main>
 
-      <footer className="mt-12 py-6 border-t border-slate-200 bg-white text-center text-xs text-slate-400">
-        Platform Dokumentasi Internal oleh <span className="font-semibold text-slate-700">StepFlow</span> • Copyright © {new Date().getFullYear()} Kanmo Group
+      <footer className="relative z-10 mt-12 py-5 px-4 sm:px-8 border-t border-orange-100/90 bg-[#FFF8F3]/95 text-center text-xs text-slate-400">
+        <div className="flex flex-wrap items-center justify-center gap-x-1.5 gap-y-1">
+          <span>Platform Dokumentasi Internal oleh</span>
+          <span className="notranslate font-semibold text-slate-700">StepFlow</span>
+          <span>•</span>
+          <span>{`Copyright © ${new Intl.DateTimeFormat('en-US', { year: 'numeric', timeZone: 'Asia/Jakarta' }).format(new Date())}`}</span>
+          <span className="notranslate">Kanmo Group</span>
+        </div>
       </footer>
 
       {/* Lightbox Modal Fullscreen */}
