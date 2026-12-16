@@ -179,6 +179,7 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
   const [workflow, setWorkflow] = useState<Workflow>(initialWorkflow);
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [viewMode, setViewMode] = useState<'scroll' | 'interactive'>('scroll');
+  const [isViewHydrated, setIsViewHydrated] = useState(false);
   const [isExporting, setIsExporting] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
   const [showPinModal, setShowPinModal] = useState(false);
@@ -218,6 +219,47 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
   useEffect(() => {
     setIsAuth(isEditorAuthenticated());
   }, []);
+
+  // Pulihkan mode baca & langkah aktif dari URL query params saat mount (agar bertahan saat reload ganti bahasa)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlMode = params.get('mode');
+      const urlStep = Number(params.get('step'));
+      const totalSteps = initialWorkflow.steps?.length || 0;
+
+      if (urlMode === 'interactive' && totalSteps > 0) {
+        setViewMode('interactive');
+      } else if (urlMode === 'scroll') {
+        setViewMode('scroll');
+      }
+
+      if (Number.isInteger(urlStep) && urlStep >= 1 && urlStep <= totalSteps) {
+        setActiveStepIndex(urlStep - 1);
+      }
+    } catch { }
+    setIsViewHydrated(true);
+  }, [initialWorkflow.id, initialWorkflow.steps?.length]);
+
+  // Sinkronkan mode baca & langkah aktif ke URL query params
+  useEffect(() => {
+    if (!isViewHydrated) return;
+    try {
+      const url = new URL(window.location.href);
+      if (viewMode === 'interactive' && (workflow.steps?.length || 0) > 0) {
+        url.searchParams.set('mode', 'interactive');
+        url.searchParams.set('step', String(activeStepIndex + 1));
+      } else {
+        url.searchParams.delete('mode');
+        url.searchParams.delete('step');
+      }
+      const nextRelativeUrl = `${url.pathname}${url.search}${url.hash}`;
+      const currentRelativeUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextRelativeUrl !== currentRelativeUrl) {
+        window.history.replaceState(null, '', nextRelativeUrl);
+      }
+    } catch { }
+  }, [isViewHydrated, viewMode, activeStepIndex, workflow.steps?.length]);
 
   useEffect(() => {
     if (!lightboxImage) return;
@@ -317,14 +359,15 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
     }
   };
 
-  const handleSaveDescription = async () => {
-    setIsSavingDesc(true);
-    const authorSignature = getAuthorSignature();
-
+  const saveInlineWorkflowPatch = async (
+    patch: Partial<Workflow>,
+    onSuccess: () => void,
+    failMessage: string
+  ) => {
     const updatedWorkflow: Workflow = {
       ...workflow,
-      description: descInput.trim(),
-      lastEditedBy: authorSignature,
+      ...patch,
+      lastEditedBy: getAuthorSignature(),
       updatedAt: Date.now()
     };
 
@@ -336,14 +379,25 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
       });
       if (res.ok) {
         setWorkflow(updatedWorkflow);
-        setIsEditingDesc(false);
+        onSuccess();
         router.refresh();
       } else {
-        alert('Gagal menyimpan deskripsi panduan ke server.');
+        alert(failMessage);
       }
     } catch (err) {
       console.error(err);
-      alert('Terjadi kesalahan saat menyimpan deskripsi.');
+      alert(failMessage);
+    }
+  };
+
+  const handleSaveDescription = async () => {
+    setIsSavingDesc(true);
+    try {
+      await saveInlineWorkflowPatch(
+        { description: descInput.trim() },
+        () => setIsEditingDesc(false),
+        'Gagal menyimpan deskripsi panduan ke server.'
+      );
     } finally {
       setIsSavingDesc(false);
     }
@@ -351,31 +405,12 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
 
   const handleSaveTargetUrl = async () => {
     setIsSavingTargetUrl(true);
-    const authorSignature = getAuthorSignature();
-
-    const updatedWorkflow: Workflow = {
-      ...workflow,
-      targetUrl: targetUrlInput.trim(),
-      lastEditedBy: authorSignature,
-      updatedAt: Date.now()
-    };
-
     try {
-      const res = await fetch(`/api/workflows/${workflow.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedWorkflow)
-      });
-      if (res.ok) {
-        setWorkflow(updatedWorkflow);
-        setIsEditingTargetUrl(false);
-        router.refresh();
-      } else {
-        alert('Gagal menyimpan tautan target ke server.');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Terjadi kesalahan saat menyimpan tautan target.');
+      await saveInlineWorkflowPatch(
+        { targetUrl: targetUrlInput.trim() },
+        () => setIsEditingTargetUrl(false),
+        'Gagal menyimpan tautan target ke server.'
+      );
     } finally {
       setIsSavingTargetUrl(false);
     }
@@ -383,31 +418,12 @@ export const GuideViewer: React.FC<GuideViewerProps> = ({ workflow: initialWorkf
 
   const handleSaveCategory = async () => {
     setIsSavingCategory(true);
-    const authorSignature = getAuthorSignature();
-
-    const updatedWorkflow: Workflow = {
-      ...workflow,
-      category: categoryInput.trim() || 'General SOP',
-      lastEditedBy: authorSignature,
-      updatedAt: Date.now()
-    };
-
     try {
-      const res = await fetch(`/api/workflows/${workflow.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(updatedWorkflow)
-      });
-      if (res.ok) {
-        setWorkflow(updatedWorkflow);
-        setIsEditingCategory(false);
-        router.refresh();
-      } else {
-        alert('Gagal menyimpan kategori ke server.');
-      }
-    } catch (err) {
-      console.error(err);
-      alert('Terjadi kesalahan saat menyimpan kategori.');
+      await saveInlineWorkflowPatch(
+        { category: categoryInput.trim() || 'General SOP' },
+        () => setIsEditingCategory(false),
+        'Gagal menyimpan kategori ke server.'
+      );
     } finally {
       setIsSavingCategory(false);
     }

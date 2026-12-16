@@ -42,6 +42,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ initialWorkflows }
   const [selectedCategory, setSelectedCategory] = useState<string>('Semua');
   const [selectedFormat, setSelectedFormat] = useState<'all' | 'video' | 'steps'>('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [isFilterHydrated, setIsFilterHydrated] = useState(false);
   const [isAuth, setIsAuth] = useState(false);
   const [activeTeam, setActiveTeam] = useState<TeamProfile | null>(null);
   const [editorName, setEditorName] = useState<string>('');
@@ -115,6 +116,55 @@ export const DashboardView: React.FC<DashboardViewProps> = ({ initialWorkflows }
       setIsFormatDropdownOpen(false);
     }
   }, [formatCounts.video, selectedFormat]);
+
+  // Pulihkan filter aktif dari URL query params saat mount (agar bertahan saat reload ganti bahasa)
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const urlCategory = params.get('category');
+      const urlType = params.get('type');
+      const urlQuery = params.get('q');
+
+      if (urlCategory && categories.includes(urlCategory)) {
+        setSelectedCategory(urlCategory);
+      }
+      if ((urlType === 'video' || urlType === 'steps') && formatCounts.video > 0) {
+        setSelectedFormat(urlType);
+      }
+      if (urlQuery) {
+        setSearchQuery(urlQuery);
+      }
+    } catch { }
+    setIsFilterHydrated(true);
+  }, []);
+
+  // Sinkronkan filter aktif ke URL query params tanpa menambah entry history
+  useEffect(() => {
+    if (!isFilterHydrated) return;
+    try {
+      const url = new URL(window.location.href);
+      if (selectedCategory && selectedCategory !== 'Semua') {
+        url.searchParams.set('category', selectedCategory);
+      } else {
+        url.searchParams.delete('category');
+      }
+      if (selectedFormat && selectedFormat !== 'all') {
+        url.searchParams.set('type', selectedFormat);
+      } else {
+        url.searchParams.delete('type');
+      }
+      if (searchQuery.trim()) {
+        url.searchParams.set('q', searchQuery);
+      } else {
+        url.searchParams.delete('q');
+      }
+      const nextRelativeUrl = `${url.pathname}${url.search}${url.hash}`;
+      const currentRelativeUrl = `${window.location.pathname}${window.location.search}${window.location.hash}`;
+      if (nextRelativeUrl !== currentRelativeUrl) {
+        window.history.replaceState(null, '', nextRelativeUrl);
+      }
+    } catch { }
+  }, [isFilterHydrated, selectedCategory, selectedFormat, searchQuery]);
 
   // Filter workflows
   const filteredWorkflows = workflows.filter((w) => {
