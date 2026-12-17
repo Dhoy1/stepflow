@@ -389,15 +389,6 @@ chrome.runtime.onMessage.addListener((message: ExtensionMessage, sender, sendRes
           console.warn('Could not fetch workflow from cloud API:', e);
         }
 
-        // 3. Fallback to Local API
-        try {
-          const localRes = await fetch(`http://localhost:3000/api/workflows/${id}`);
-          if (localRes.ok) {
-            wf = await localRes.json();
-            return { workflow: wf };
-          }
-        } catch { }
-
         return { error: 'Workflow not found' };
       }
 

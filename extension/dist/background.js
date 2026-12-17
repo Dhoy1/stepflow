@@ -42,8 +42,8 @@ function Da() {
         return e.concat(a || Array.prototype.slice.call(t));
       }
       typeof SuppressedError == "function" && SuppressedError;
-      var Y = typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : typeof window < "u" ? window : Ca, H = Object.keys, U = Array.isArray;
-      typeof Promise < "u" && !Y.Promise && (Y.Promise = Promise);
+      var G = typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : typeof window < "u" ? window : Ca, H = Object.keys, U = Array.isArray;
+      typeof Promise < "u" && !G.Promise && (G.Promise = Promise);
       function te(e, t) {
         return typeof t != "object" || H(t).forEach(function(n) {
           e[n] = t[n];
@@ -66,7 +66,7 @@ function Da() {
           configurable: !0
         } : { value: n, configurable: !0, writable: !0 }, r));
       }
-      function M(e) {
+      function F(e) {
         return {
           from: function(t) {
             return e.prototype = Object.create(t.prototype), fe(e.prototype, "constructor", e), {
@@ -75,9 +75,9 @@ function Da() {
           }
         };
       }
-      var $ = Object.getOwnPropertyDescriptor;
+      var Y = Object.getOwnPropertyDescriptor;
       function L(e, t) {
-        var n = $(e, t), r;
+        var n = Y(e, t), r;
         return n || (r = ge(e)) && L(r, t);
       }
       var he = [].slice;
@@ -92,7 +92,7 @@ function Da() {
           throw new Error("Assertion Failed");
       }
       function Hn(e) {
-        Y.setImmediate ? setImmediate(e) : setTimeout(e, 0);
+        G.setImmediate ? setImmediate(e) : setTimeout(e, 0);
       }
       function Yr(e, t) {
         return e.reduce(function(n, r, i) {
@@ -163,9 +163,9 @@ function Da() {
           return t + e + "Array";
         });
       }))).filter(function(e) {
-        return Y[e];
+        return G[e];
       }), Jn = new Set(Xr.map(function(e) {
-        return Y[e];
+        return G[e];
       }));
       function Zn(e) {
         var t = {};
@@ -288,7 +288,7 @@ function Da() {
       function Qe(e, t) {
         this.name = e, this.message = t;
       }
-      M(Qe).from(Error).extend({
+      F(Qe).from(Error).extend({
         toString: function() {
           return this.name + ": " + this.message;
         }
@@ -304,13 +304,13 @@ function Da() {
       function Et(e, t, n, r) {
         this.failures = t, this.failedKeys = r, this.successCount = n, this.message = er(e, t);
       }
-      M(Et).from(Qe);
+      F(Et).from(Qe);
       function Xe(e, t) {
         this.name = "BulkError", this.failures = Object.keys(t).map(function(n) {
           return t[n];
         }), this.failuresByPos = t, this.message = er(e, this.failures);
       }
-      M(Xe).from(Qe);
+      F(Xe).from(Qe);
       var on = an.reduce(function(e, t) {
         return e[t] = t + "Error", e;
       }, {}), ti = Qe, D = an.reduce(function(e, t) {
@@ -319,7 +319,7 @@ function Da() {
           this.name = n, i ? typeof i == "string" ? (this.message = "".concat(i).concat(a ? `
  ` + a : ""), this.inner = a || null) : typeof i == "object" && (this.message = "".concat(i.name, " ").concat(i.message), this.inner = i) : (this.message = ei[t] || n, this.inner = null);
         }
-        return M(r).from(ti), e[t] = r, e;
+        return F(r).from(ti), e[t] = r, e;
       }, {});
       D.Syntax = SyntaxError, D.Type = TypeError, D.Range = RangeError;
       var tr = qn.reduce(function(e, t) {
@@ -705,7 +705,7 @@ function Da() {
       function Ct(e) {
         return new k(ut, !1, e);
       }
-      function G(e, t) {
+      function $(e, t) {
         var n = C;
         return function() {
           var r = Je(), i = C;
@@ -765,14 +765,14 @@ function Da() {
         var n = C;
         if ((t ? Z.echoes && (!Kt++ || e !== C) : Kt && (!--Kt || e !== C)) && queueMicrotask(t ? gi.bind(null, e) : wi), e !== C && (C = e, n === xe && (xe.env = cr()), cn)) {
           var r = xe.env.Promise, i = e.env;
-          (n.global || e.global) && (Object.defineProperty(Y, "Promise", i.PromiseProp), r.all = i.all, r.race = i.race, r.resolve = i.resolve, r.reject = i.reject, i.allSettled && (r.allSettled = i.allSettled), i.any && (r.any = i.any));
+          (n.global || e.global) && (Object.defineProperty(G, "Promise", i.PromiseProp), r.all = i.all, r.race = i.race, r.resolve = i.resolve, r.reject = i.reject, i.allSettled && (r.allSettled = i.allSettled), i.any && (r.any = i.any));
         }
       }
       function cr() {
-        var e = Y.Promise;
+        var e = G.Promise;
         return cn ? {
           Promise: e,
-          PromiseProp: Object.getOwnPropertyDescriptor(Y, "Promise"),
+          PromiseProp: Object.getOwnPropertyDescriptor(G, "Promise"),
           all: e.all,
           race: e.race,
           allSettled: e.allSettled,
@@ -1351,7 +1351,7 @@ function Da() {
         }
       }
       function ht(e, t) {
-        return M(t).from({ prototype: e }), t;
+        return F(t).from({ prototype: e }), t;
       }
       function xi(e) {
         return ht(wr.prototype, function(n, r, i) {
@@ -1422,7 +1422,7 @@ function Da() {
       function _r(e, t, n, r) {
         var i = r ? function(o, u, s) {
           return n(r(o), u, s);
-        } : n, a = G(i);
+        } : n, a = $(i);
         return e.then(function(o) {
           if (o)
             return o.start(function() {
@@ -1663,14 +1663,14 @@ function Da() {
                   keys: S,
                   cache: "immutable"
                 })).then(function(x) {
-                  var E = [], A = [], F = s ? [] : null, I = y ? S : [];
+                  var E = [], A = [], M = s ? [] : null, I = y ? S : [];
                   if (!y)
                     for (var T = 0; T < g; ++T) {
                       var R = x[T], B = {
                         value: Pe(R),
                         primKey: v[m + T]
                       };
-                      a.call(B, B.value, B) !== !1 && (B.value == null ? I.push(v[m + T]) : !s && j(c(R), c(B.value)) !== 0 ? (I.push(v[m + T]), E.push(B.value)) : (A.push(B.value), s && F.push(v[m + T])));
+                      a.call(B, B.value, B) !== !1 && (B.value == null ? I.push(v[m + T]) : !s && j(c(R), c(B.value)) !== 0 ? (I.push(v[m + T]), E.push(B.value)) : (A.push(B.value), s && M.push(v[m + T])));
                     }
                   return Promise.resolve(E.length > 0 && o.mutate({ trans: i, type: "add", values: E }).then(function(V) {
                     for (var K in V.failures)
@@ -1680,7 +1680,7 @@ function Da() {
                     return (A.length > 0 || _ && typeof t == "object") && o.mutate({
                       trans: i,
                       type: "put",
-                      keys: F,
+                      keys: M,
                       values: A,
                       criteria: _,
                       changeSpec: typeof t != "function" && t,
@@ -2048,7 +2048,7 @@ function Da() {
         });
       }
       function de(e) {
-        return G(function(t) {
+        return $(function(t) {
           return dt(t), e(t.target.error), !1;
         });
       }
@@ -2090,11 +2090,11 @@ function Da() {
             throw new D.TransactionInactive();
           return Oe(this._completion._state === null), t = this.idbtrans = t || (this.db.core ? this.db.core.transaction(this.storeNames, this.mode, { durability: this.chromeTransactionDurability }) : r.transaction(this.storeNames, this.mode, {
             durability: this.chromeTransactionDurability
-          })), t.onerror = G(function(a) {
+          })), t.onerror = $(function(a) {
             dt(a), n._reject(t.error);
-          }), t.onabort = G(function(a) {
+          }), t.onabort = $(function(a) {
             dt(a), n.active && n._reject(new D.Abort(t.error)), n.active = !1, n.on("abort").fire(a);
-          }), t.oncomplete = G(function() {
+          }), t.oncomplete = $(function() {
             n.active = !1, n._resolve(), "mutatedParts" in t && Ie.storagemutated.fire(t.mutatedParts);
           }), this;
         }, e.prototype._promise = function(t, n, r) {
@@ -2148,9 +2148,9 @@ function Da() {
           var a = n._waitingFor;
           return new k(function(o, u) {
             r.then(function(s) {
-              return n._waitingQueue.push(G(o.bind(null, s)));
+              return n._waitingQueue.push($(o.bind(null, s)));
             }, function(s) {
-              return n._waitingQueue.push(G(u.bind(null, s)));
+              return n._waitingQueue.push($(u.bind(null, s)));
             }).finally(function() {
               n._waitingFor === a && (n._waitingFor = null);
             });
@@ -2271,12 +2271,12 @@ function Da() {
                   indexes: Ar(y.indexNames).map(function(x) {
                     return y.index(x);
                   }).map(function(x) {
-                    var E = x.name, A = x.unique, F = x.multiEntry, I = x.keyPath, T = U(I), R = {
+                    var E = x.name, A = x.unique, M = x.multiEntry, I = x.keyPath, T = U(I), R = {
                       name: E,
                       compound: T,
                       keyPath: I,
                       unique: A,
-                      multiEntry: F,
+                      multiEntry: M,
                       extractKey: An(I)
                     };
                     return g[vt(I)] = R, R;
@@ -2305,8 +2305,8 @@ function Da() {
           function f(v) {
             var _ = v.trans, b = v.type, m = v.keys, g = v.values, S = v.range;
             return new Promise(function(x, E) {
-              x = G(x);
-              var A = _.objectStore(w), F = A.keyPath == null, I = b === "put" || b === "add";
+              x = $(x);
+              var A = _.objectStore(w), M = A.keyPath == null, I = b === "put" || b === "add";
               if (!I && b !== "delete" && b !== "deleteRange")
                 throw new Error("Invalid operation type: " + b);
               var T = (m || g || { length: 1 }).length;
@@ -2332,7 +2332,7 @@ function Da() {
                   });
                 S.type === 3 ? B.push(R = A.clear()) : B.push(R = A.delete(i(S)));
               } else {
-                var ce = I ? F ? [g, m] : [g, null] : [m, null], oe = ce[0], ze = ce[1];
+                var ce = I ? M ? [g, m] : [g, null] : [m, null], oe = ce[0], ze = ce[1];
                 if (I)
                   for (var ie = 0; ie < T; ++ie)
                     B.push(R = ze && ze[ie] !== void 0 ? A[b](oe[ie], ze[ie]) : A[b](oe[ie])), R.onerror = J;
@@ -2361,9 +2361,9 @@ function Da() {
           function h(v) {
             var _ = v.trans, b = v.values, m = v.query, g = v.reverse, S = v.unique;
             return new Promise(function(x, E) {
-              x = G(x);
-              var A = m.index, F = m.range, I = _.objectStore(w), T = A.isPrimaryKey ? I : I.index(A.name), R = g ? S ? "prevunique" : "prev" : S ? "nextunique" : "next", B = b || !("openKeyCursor" in T) ? T.openCursor(i(F), R) : T.openKeyCursor(i(F), R);
-              B.onerror = de(E), B.onsuccess = G(function(V) {
+              x = $(x);
+              var A = m.index, M = m.range, I = _.objectStore(w), T = A.isPrimaryKey ? I : I.index(A.name), R = g ? S ? "prevunique" : "prev" : S ? "nextunique" : "next", B = b || !("openKeyCursor" in T) ? T.openCursor(i(M), R) : T.openKeyCursor(i(M), R);
+              B.onerror = de(E), B.onsuccess = $(function(V) {
                 var K = B.result;
                 if (!K) {
                   x(null);
@@ -2377,7 +2377,7 @@ function Da() {
                 }, ie = function() {
                   throw new Error("Cursor not stopped");
                 };
-                K.trans = _, K.stop = K.continue = K.continuePrimaryKey = K.advance = ze, K.fail = G(E), K.next = function() {
+                K.trans = _, K.stop = K.continue = K.continuePrimaryKey = K.advance = ze, K.fail = $(E), K.next = function() {
                   var le = this, q = 1;
                   return this.start(function() {
                     return q-- ? le.continue() : le.stop();
@@ -2386,7 +2386,7 @@ function Da() {
                   });
                 }, K.start = function(le) {
                   var q = new Promise(function(pe, Jt) {
-                    pe = G(pe), B.onerror = de(Jt), K.fail = Jt, K.stop = function(ka) {
+                    pe = $(pe), B.onerror = de(Jt), K.fail = Jt, K.stop = function(ka) {
                       K.stop = K.continue = K.continuePrimaryKey = K.advance = ie, pe(ka);
                     };
                   }), $e = function() {
@@ -2401,7 +2401,7 @@ function Da() {
                         throw new Error("Cursor behind last entry");
                       }, K.stop();
                   };
-                  return B.onsuccess = G(function(pe) {
+                  return B.onsuccess = $(function(pe) {
                     B.onsuccess = $e, $e();
                   }), K.continue = J, K.continuePrimaryKey = ce, K.advance = oe, $e(), q;
                 }, x(K);
@@ -2412,8 +2412,8 @@ function Da() {
             return function(b) {
               return new Promise(function(m, g) {
                 var S;
-                m = G(m);
-                var x = b.trans, E = b.values, A = b.limit, F = b.query, I = (S = b.direction) !== null && S !== void 0 ? S : "next", T = A === 1 / 0 ? void 0 : A, R = F.index, B = F.range, V = x.objectStore(w), K = R.isPrimaryKey ? V : V.index(R.name), J = i(B);
+                m = $(m);
+                var x = b.trans, E = b.values, A = b.limit, M = b.query, I = (S = b.direction) !== null && S !== void 0 ? S : "next", T = A === 1 / 0 ? void 0 : A, R = M.index, B = M.range, V = x.objectStore(w), K = R.isPrimaryKey ? V : V.index(R.name), J = i(B);
                 if (A === 0)
                   return m({ result: [] });
                 if (_) {
@@ -2451,10 +2451,10 @@ function Da() {
             getMany: function(v) {
               var _ = v.trans, b = v.keys;
               return new Promise(function(m, g) {
-                m = G(m);
-                for (var S = _.objectStore(w), x = b.length, E = new Array(x), A = 0, F = 0, I, T = function(K) {
+                m = $(m);
+                for (var S = _.objectStore(w), x = b.length, E = new Array(x), A = 0, M = 0, I, T = function(K) {
                   var J = K.target;
-                  (E[J._pos] = J.result) != null, ++F === A && m(E);
+                  (E[J._pos] = J.result) != null, ++M === A && m(E);
                 }, R = de(g), B = 0; B < x; ++B) {
                   var V = b[B];
                   V != null && (I = S.get(b[B]), I._pos = B, I.onsuccess = T, I.onerror = R, ++A);
@@ -2465,7 +2465,7 @@ function Da() {
             get: function(v) {
               var _ = v.trans, b = v.key;
               return new Promise(function(m, g) {
-                m = G(m);
+                m = $(m);
                 var S = _.objectStore(w), x = S.get(b);
                 x.onsuccess = function(E) {
                   return m(E.target.result);
@@ -2477,8 +2477,8 @@ function Da() {
             count: function(v) {
               var _ = v.query, b = v.trans, m = _.index, g = _.range;
               return new Promise(function(S, x) {
-                var E = b.objectStore(w), A = m.isPrimaryKey ? E : E.index(m.name), F = i(g), I = F ? A.count(F) : A.count();
-                I.onsuccess = G(function(T) {
+                var E = b.objectStore(w), A = m.isPrimaryKey ? E : E.index(m.name), M = i(g), I = M ? A.count(M) : A.count();
+                I.onsuccess = $(function(T) {
                   return S(T.target.result);
                 }), I.onerror = de(x);
               });
@@ -2752,7 +2752,7 @@ function Da() {
             }
           }
         }
-        typeof navigator < "u" && /Safari/.test(navigator.userAgent) && !/(Chrome\/|Edge\/)/.test(navigator.userAgent) && Y.WorkerGlobalScope && Y instanceof Y.WorkerGlobalScope && [].concat(navigator.userAgent.match(/Safari\/(\d*)/))[1] < 604 && (e._hasGetAll = !1);
+        typeof navigator < "u" && /Safari/.test(navigator.userAgent) && !/(Chrome\/|Edge\/)/.test(navigator.userAgent) && G.WorkerGlobalScope && G instanceof G.WorkerGlobalScope && [].concat(navigator.userAgent.match(/Safari\/(\d*)/))[1] < 604 && (e._hasGetAll = !1);
       }
       function Cr(e) {
         return e.split(",").map(function(t, n) {
@@ -3081,11 +3081,11 @@ function Da() {
             var f = e.name, h = t.autoSchema || !i ? n.open(f) : n.open(f, i);
             if (!h)
               throw new D.MissingAPI();
-            h.onerror = de(w), h.onblocked = G(e._fireOnBlocked), h.onupgradeneeded = G(function(y) {
+            h.onerror = de(w), h.onblocked = $(e._fireOnBlocked), h.onupgradeneeded = $(function(y) {
               if (s = h.transaction, t.autoSchema && !e._options.allowEmptyDB) {
                 h.onerror = dt, s.abort(), h.result.close();
                 var v = n.deleteDatabase(f);
-                v.onsuccess = v.onerror = G(function() {
+                v.onsuccess = v.onerror = $(function() {
                   w(new D.NoSuchDatabase("Database ".concat(f, " doesnt exist")));
                 });
               } else {
@@ -3093,7 +3093,7 @@ function Da() {
                 var _ = y.oldVersion > Math.pow(2, 62) ? 0 : y.oldVersion;
                 c = _ < 1, e.idbdb = h.result, a && Ui(e, s), Wi(e, _ / 10, s, w);
               }
-            }, w), h.onsuccess = G(function() {
+            }, w), h.onsuccess = $(function() {
               s = null;
               var y = e.idbdb = h.result, v = ve(y.objectStoreNames);
               if (v.length > 0)
@@ -3106,9 +3106,9 @@ function Da() {
                   Lt(e, _);
                 } catch {
                 }
-              yt.add(e), y.onversionchange = G(function(b) {
+              yt.add(e), y.onversionchange = $(function(b) {
                 t.vcFired = !0, e.on("versionchange").fire(b);
-              }), y.onclose = G(function() {
+              }), y.onclose = $(function() {
                 e.close({ disableAutoOpen: !1 });
               }), c && Zi(e._deps, f), p();
             }, w);
@@ -3125,7 +3125,7 @@ function Da() {
             }
             return k.reject(p);
           });
-        }, d = typeof navigator < "u" && !!n && n === Y.indexedDB;
+        }, d = typeof navigator < "u" && !!n && n === G.indexedDB;
         return k.race([
           r,
           (d ? ea() : k.resolve()).then(l)
@@ -3390,9 +3390,9 @@ function Da() {
                     } else {
                       var E = Ln(g, f.values[m]), A = l.fire.call(S, E, b, g, h);
                       if (A) {
-                        var F = f.values[m];
+                        var M = f.values[m];
                         Object.keys(A).forEach(function(I) {
-                          ne(F, I) ? F[I] = A[I] : ue(F, I, A[I]);
+                          ne(M, I) ? M[I] = A[I] : ue(M, I, A[I]);
                         });
                       }
                     }
@@ -3400,8 +3400,8 @@ function Da() {
                   });
                   return n.mutate(f).then(function(b) {
                     for (var m = b.failures, g = b.results, S = b.numFailures, x = b.lastResult, E = 0; E < y.length; ++E) {
-                      var A = g ? g[E] : y[E], F = _[E];
-                      A == null ? F.onerror && F.onerror(m[E]) : F.onsuccess && F.onsuccess(
+                      var A = g ? g[E] : y[E], M = _[E];
+                      A == null ? M.onerror && M.onerror(m[E]) : M.onsuccess && M.onsuccess(
                         f.type === "put" && v[E] ? f.values[E] : A
                       );
                     }
@@ -3523,10 +3523,10 @@ function Da() {
                   return R != null;
                 }),
                 f.values
-              ] : [], E = x[0], A = x[1], F = f.trans._cache;
+              ] : [], E = x[0], A = x[1], M = f.trans._cache;
               if (U(E)) {
                 m.addKeys(E);
-                var I = S === "delete" || E.length === A.length ? Rr(E, F) : null;
+                var I = S === "delete" || E.length === A.length ? Rr(E, M) : null;
                 I || g.addKeys(E), (I || A) && ca(b, a, I, A);
               } else if (E) {
                 var T = {
@@ -3578,11 +3578,11 @@ function Da() {
                     if (f === "count")
                       S.add(n);
                     else {
-                      var F = f === "query" && c && h.values && i.query(O(O({}, h), { values: !1 }));
+                      var M = f === "query" && c && h.values && i.query(O(O({}, h), { values: !1 }));
                       return i[f].apply(this, arguments).then(function(I) {
                         if (f === "query") {
                           if (c && h.values)
-                            return F.then(function(V) {
+                            return M.then(function(V) {
                               var K = V.result;
                               return g.addKeys(K), I;
                             });
@@ -3707,9 +3707,9 @@ function Da() {
               break;
             }
             case "delete":
-              var F = new re().addKeys(y.keys);
+              var M = new re().addKeys(y.keys);
               v = h.filter(function(T) {
-                return !F.hasKey(t.values ? l(T) : T);
+                return !M.hasKey(t.values ? l(T) : T);
               });
               break;
             case "deleteRange":
@@ -3843,8 +3843,8 @@ function Da() {
                             return B.trans !== o;
                           });
                           for (var E = 0, A = Object.values(h.queries.query); E < A.length; E++)
-                            for (var m = A[E], F = 0, I = m.slice(); F < I.length; F++) {
-                              var x = I[F];
+                            for (var m = A[E], M = 0, I = m.slice(); M < I.length; M++) {
+                              var x = I[M];
                               if (x.res != null && o.mutatedParts)
                                 if (l && !x.dirty) {
                                   var T = Object.isFrozen(x.res), R = jr(x.res, x.req, v, y, x, T);
@@ -4132,7 +4132,7 @@ function Da() {
             var u = function() {
               n.close(t);
               var s = n._deps.indexedDB.deleteDatabase(n.name);
-              s.onsuccess = G(function() {
+              s.onsuccess = $(function() {
                 qi(n._deps, n.name), a();
               }), s.onerror = de(o), s.onblocked = n._fireOnBlocked;
             };
@@ -4221,8 +4221,8 @@ function Da() {
       })(), Xt;
       try {
         Xt = {
-          indexedDB: Y.indexedDB || Y.mozIndexedDB || Y.webkitIndexedDB || Y.msIndexedDB,
-          IDBKeyRange: Y.IDBKeyRange || Y.webkitIDBKeyRange
+          indexedDB: G.indexedDB || G.mozIndexedDB || G.webkitIndexedDB || G.msIndexedDB,
+          IDBKeyRange: G.IDBKeyRange || G.webkitIDBKeyRange
         };
       } catch {
         Xt = { indexedDB: null, IDBKeyRange: null };
@@ -4354,7 +4354,7 @@ function Da() {
             nr(e);
           }
         },
-        derive: M,
+        derive: F,
         extend: te,
         props: we,
         override: xt,
@@ -4546,7 +4546,7 @@ async function Gr(P) {
       return typeof P == "number" ? ee = await chrome.tabs.captureVisibleTab(P, { format: "png" }) : ee = await chrome.tabs.captureVisibleTab({ format: "png" }), $r = Date.now(), ee;
     } catch (ee) {
       if (me > 0 && ((O = ee == null ? void 0 : ee.message) != null && O.includes("MAX_CAPTURE_VISIBLE_TAB")))
-        return await new Promise((Y) => setTimeout(Y, 200)), ae(me - 1);
+        return await new Promise((G) => setTimeout(G, 200)), ae(me - 1);
       throw ee;
     }
   };
@@ -4555,7 +4555,7 @@ async function Gr(P) {
   }), bt;
 }
 chrome.runtime.onMessage.addListener((P, z, ae) => ((async () => {
-  var O, ee, Y, H, U, te, ge, _t, ne, we, it, fe;
+  var O, ee, G, H, U, te, ge, _t, ne, we, it, fe;
   switch (await Ba(), P.type) {
     case "GET_STATUS":
       return {
@@ -4564,16 +4564,16 @@ chrome.runtime.onMessage.addListener((P, z, ae) => ((async () => {
         workflow: N
       };
     case "START_RECORDING": {
-      const [M] = await chrome.tabs.query({ active: !0, currentWindow: !0 });
-      if (!M || !M.id)
+      const [F] = await chrome.tabs.query({ active: !0, currentWindow: !0 });
+      if (!F || !F.id)
         throw new Error("Tidak ada tab aktif yang dapat direkam.");
-      const $ = M.url || "";
-      if ($.startsWith("chrome://") || $.startsWith("edge://") || $.startsWith("chrome-extension://") || $.startsWith("about:") || $.startsWith("view-source:"))
+      const Y = F.url || "";
+      if (Y.startsWith("chrome://") || Y.startsWith("edge://") || Y.startsWith("chrome-extension://") || Y.startsWith("about:") || Y.startsWith("view-source:"))
         throw new Error(
           `Ekstensi tidak dapat merekam halaman internal browser (chrome:// atau edge://).
 Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
         );
-      if (Ye = M.id, X = "recording", (O = P.payload) != null && O.appendToId) {
+      if (Ye = F.id, X = "recording", (O = P.payload) != null && O.appendToId) {
         let L = await rt.workflows.get(P.payload.appendToId);
         if (!L)
           try {
@@ -4586,12 +4586,12 @@ Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
       }
       N || (N = {
         id: zr(),
-        title: ((ee = P.payload) == null ? void 0 : ee.title) || M.title || "New Workflow Guide",
+        title: ((ee = P.payload) == null ? void 0 : ee.title) || F.title || "New Workflow Guide",
         description: "Step-by-step tutorial automatically captured from website workflow.",
-        category: ((Y = P.payload) == null ? void 0 : Y.category) || "General",
+        category: ((G = P.payload) == null ? void 0 : G.category) || "General",
         createdAt: Date.now(),
         updatedAt: Date.now(),
-        targetUrl: $,
+        targetUrl: Y,
         steps: []
       }), await Gn(N), await nt();
       try {
@@ -4627,11 +4627,11 @@ Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
       return X = "recording", await nt(), await Ge(), { status: X };
     case "PRE_CAPTURE": {
       if (X === "recording") {
-        const M = (H = z.tab) == null ? void 0 : H.windowId, $ = Gr(M);
+        const F = (H = z.tab) == null ? void 0 : H.windowId, Y = Gr(F);
         wt = {
-          promise: $,
+          promise: Y,
           timestamp: Date.now()
-        }, $.catch(() => {
+        }, Y.catch(() => {
         });
       }
       return { success: !0 };
@@ -4640,16 +4640,16 @@ Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
       if (X !== "recording" || !N)
         return { error: "Not in recording mode" };
       try {
-        let M = "";
-        const $ = Date.now();
-        if (wt && $ - wt.timestamp < 1500)
+        let F = "";
+        const Y = Date.now();
+        if (wt && Y - wt.timestamp < 1500)
           try {
-            M = await wt.promise;
+            F = await wt.promise;
           } catch {
           }
-        if (wt = null, !M) {
+        if (wt = null, !F) {
           const Oe = (U = z.tab) == null ? void 0 : U.windowId;
-          M = await Gr(Oe);
+          F = await Gr(Oe);
         }
         const L = P.payload, he = ((ge = (te = L.targetElement) == null ? void 0 : te.viewport) == null ? void 0 : ge.devicePixelRatio) || 1, ve = (_t = L.targetElement) == null ? void 0 : _t.rect, xt = {
           id: zr(),
@@ -4660,9 +4660,9 @@ Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
           url: L.url || ((ne = z.tab) == null ? void 0 : ne.url) || "",
           pageTitle: L.pageTitle || ((we = z.tab) == null ? void 0 : we.title) || "",
           targetElement: L.targetElement,
-          screenshot: M,
-          originalScreenshot: M,
-          annotatedScreenshot: M,
+          screenshot: F,
+          originalScreenshot: F,
+          annotatedScreenshot: F,
           callout: { type: "none", text: "" },
           highlight: ve ? {
             x: Math.round(ve.x * he),
@@ -4674,40 +4674,34 @@ Silakan buka tab website biasa (misal: google.com atau sistem kerja Anda).`
           } : void 0
         };
         return N.steps.push(xt), N.updatedAt = Date.now(), await Gn(N), await nt(), await Ge(), { success: !0, stepCount: N.steps.length };
-      } catch (M) {
-        return console.error("Failed to capture screenshot:", M), { error: M.message };
+      } catch (F) {
+        return console.error("Failed to capture screenshot:", F), { error: F.message };
       }
     }
     case "STOP_RECORDING": {
       if (!N) return { error: "No active recording" };
-      const M = { ...N };
-      X = "idle", N = null, await nt(), await Ge(), await Gn(M);
-      const $ = chrome.runtime.getURL(`editor.html?id=${M.id}`);
-      return await chrome.tabs.create({ url: $ }), { success: !0, workflowId: M.id };
+      const F = { ...N };
+      X = "idle", N = null, await nt(), await Ge(), await Gn(F);
+      const Y = chrome.runtime.getURL(`editor.html?id=${F.id}`);
+      return await chrome.tabs.create({ url: Y }), { success: !0, workflowId: F.id };
     }
     case "DISCARD_RECORDING":
       return N && await rt.workflows.delete(N.id), N = null, X = "idle", await nt(), await Ge(), { success: !0 };
     case "OPEN_EDITOR": {
-      const M = (it = P.payload) == null ? void 0 : it.id, $ = M ? chrome.runtime.getURL(`editor.html?id=${M}`) : chrome.runtime.getURL("editor.html");
-      return await chrome.tabs.create({ url: $ }), { success: !0 };
+      const F = (it = P.payload) == null ? void 0 : it.id, Y = F ? chrome.runtime.getURL(`editor.html?id=${F}`) : chrome.runtime.getURL("editor.html");
+      return await chrome.tabs.create({ url: Y }), { success: !0 };
     }
     case "GET_WORKFLOW": {
-      const M = (fe = P.payload) == null ? void 0 : fe.id;
-      if (!M) return { error: "Missing workflow id" };
-      let $ = await rt.workflows.get(M);
-      if ($) return { workflow: $ };
+      const F = (fe = P.payload) == null ? void 0 : fe.id;
+      if (!F) return { error: "Missing workflow id" };
+      let Y = await rt.workflows.get(F);
+      if (Y) return { workflow: Y };
       try {
-        const L = await fetch(`${Vr}/${M}`);
+        const L = await fetch(`${Vr}/${F}`);
         if (L.ok)
-          return $ = await L.json(), { workflow: $ };
+          return Y = await L.json(), { workflow: Y };
       } catch (L) {
         console.warn("Could not fetch workflow from cloud API:", L);
-      }
-      try {
-        const L = await fetch(`http://localhost:3000/api/workflows/${M}`);
-        if (L.ok)
-          return $ = await L.json(), { workflow: $ };
-      } catch {
       }
       return { error: "Workflow not found" };
     }
